@@ -1,0 +1,16 @@
+- id: SEG-01
+  titulo: Nenhuma chave secreta fica exposta no navegador ou no repositório
+  porque: Uma chave secreta no código que vai para o navegador, ou num arquivo .env enviado ao GitHub, dá a qualquer pessoa acesso total ao banco ou à conta de pagamento.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V13.3.1
+    - tipo: asvs
+      id: V14.2.1
+    - tipo: cwe
+      id: CWE-798
+  verificacao:
+    camada: codigo
+    como: Procura chaves secretas em variáveis com prefixo público (como NEXT_PUBLIC_), arquivos .env versionados e padrões conhecidos de chave no código.
+  pedidoDeCorrecao: Tire todas as chaves secretas do código que roda no navegador e de qualquer arquivo versionado. Guarde-as como variáveis de ambiente do servidor, adicione o .env ao .gitignore e troque as chaves que já ficaram expostas.
+  revisadoEm: 2026-11-27

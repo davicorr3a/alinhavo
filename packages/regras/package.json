@@ -1,0 +1,25 @@
+{
+  "name": "@alinhavo/regras",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "CC-BY-SA-4.0",
+  "exports": {
+    "./base.json": "./dist/base.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/compilar.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@alinhavo/motor": "workspace:*",
+    "ajv": "8.20.0",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
+  }
+}

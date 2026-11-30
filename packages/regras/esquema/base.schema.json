@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://alinhavo.dev/esquema/base.schema.json",
+  "title": "Base de regras do Alinhavo",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["versao", "perguntas", "requisitos"],
+  "properties": {
+    "versao": { "type": "string", "pattern": "^\\d{4}\\.\\d{2}(\\.\\d+)?$" },
+    "perguntas": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pergunta" } },
+    "requisitos": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/requisito" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "pergunta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "texto", "porque", "opcoes"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "texto": { "type": "string", "minLength": 5 },
+        "ajuda": { "type": "string" },
+        "porque": { "type": "string", "minLength": 10 },
+        "opcoes": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "texto"],
+            "properties": {
+              "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "not": { "const": "nao_sei" } }] },
+              "texto": { "type": "string" },
+              "exemplo": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "requisito": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "titulo",
+        "porque",
+        "nivel",
+        "fontes",
+        "verificacao",
+        "pedidoDeCorrecao",
+        "revisadoEm"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Z]{2,4}-\\d{2}$" },
+        "titulo": { "type": "string", "minLength": 5 },
+        "porque": { "type": "string", "minLength": 10 },
+        "nivel": { "enum": ["critico", "importante", "basico"] },
+        "fontes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tipo", "id"],
+            "properties": {
+              "tipo": { "enum": ["asvs", "cwe", "lgpd", "anpd", "plataforma"] },
+              "id": { "type": "string" },
+              "url": { "type": "string", "pattern": "^https://" }
+            }
+          }
+        },
+        "quando": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pergunta", "em"],
+            "properties": {
+              "pergunta": { "$ref": "#/$defs/id" },
+              "em": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "not": { "const": "nao_sei" } }] }
+              }
+            }
+          }
+        },
+        "verificacao": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["camada", "como"],
+          "properties": {
+            "camada": { "enum": ["codigo", "testes-de-acesso", "divergencia", "guiada"] },
+            "como": { "type": "string", "minLength": 10 }
+          }
+        },
+        "pedidoDeCorrecao": { "type": "string", "minLength": 20 },
+        "revisadoEm": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+      }
+    }
+  }
+}

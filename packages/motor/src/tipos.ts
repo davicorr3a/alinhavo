@@ -1,0 +1,57 @@
+export const NAO_SEI = "nao_sei";
+
+export type Nivel = "critico" | "importante" | "basico";
+
+export interface Opcao {
+  id: string;
+  texto: string;
+  exemplo?: string;
+}
+
+export interface Pergunta {
+  id: string;
+  texto: string;
+  ajuda?: string;
+  porque: string;
+  opcoes: Opcao[];
+}
+
+export interface Fonte {
+  tipo: "asvs" | "cwe" | "lgpd" | "anpd" | "plataforma";
+  id: string;
+  url?: string;
+}
+
+/**
+ * Todas as condições precisam valer para o requisito entrar. Um requisito sem
+ * condições vale para qualquer app.
+ */
+export interface Condicao {
+  pergunta: string;
+  em: string[];
+}
+
+export type Camada = "codigo" | "testes-de-acesso" | "divergencia" | "guiada";
+
+export interface Requisito {
+  id: string;
+  titulo: string;
+  porque: string;
+  nivel: Nivel;
+  fontes: Fonte[];
+  quando?: Condicao[];
+  verificacao: {
+    camada: Camada;
+    como: string;
+  };
+  pedidoDeCorrecao: string;
+  revisadoEm: string;
+}
+
+export interface Base {
+  versao: string;
+  perguntas: Pergunta[];
+  requisitos: Requisito[];
+}
+
+export type Respostas = Record<string, string>;

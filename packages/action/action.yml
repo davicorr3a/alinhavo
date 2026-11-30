@@ -1,0 +1,15 @@
+name: Alinhavo
+description: Confere os requisitos mínimos de segurança do projeto a cada mudança.
+inputs:
+  versao:
+    description: Versão do Alinhavo a usar.
+    required: false
+    default: latest
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - shell: bash
+      run: npx --yes alinhavo@${{ inputs.versao }} verificar

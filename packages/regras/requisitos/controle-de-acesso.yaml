@@ -1,0 +1,37 @@
+- id: AC-01
+  titulo: Cada pessoa só vê e altera os próprios registros
+  porque: É a falha mais comum em apps feitos às pressas. Basta trocar um número no endereço ou na requisição para ler os dados de outra pessoa.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V8.2.2
+    - tipo: cwe
+      id: CWE-639
+    - tipo: lgpd
+      id: art. 46
+  quando:
+    - pergunta: contas
+      em: [sim]
+  verificacao:
+    camada: testes-de-acesso
+    como: Para cada tabela com dono, um teste em que a pessoa A tenta ler e alterar um registro da pessoa B e não consegue, e outro em que ela lê o próprio registro e consegue.
+  pedidoDeCorrecao: Garanta que cada usuário só consiga ler, criar, alterar e apagar registros que pertencem a ele, com a regra aplicada no banco de dados e não só na interface. Depois escreva um teste que tenta acessar o registro de outro usuário e falha.
+  revisadoEm: 2026-11-27
+
+- id: AC-02
+  titulo: As permissões são checadas no servidor, não só na tela
+  porque: Esconder um botão não impede ninguém de chamar a função direto. Quem abre as ferramentas do navegador vê e repete qualquer chamada.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V8.3.1
+    - tipo: cwe
+      id: CWE-602
+  quando:
+    - pergunta: contas
+      em: [sim]
+  verificacao:
+    camada: testes-de-acesso
+    como: Os mesmos testes da AC-01 rodam direto no banco, sem passar pela interface.
+  pedidoDeCorrecao: Revise todas as operações que leem ou gravam dados e garanta que a permissão seja conferida no servidor ou nas regras do banco. Nenhuma checagem de permissão pode depender só do código que roda no navegador.
+  revisadoEm: 2026-11-27

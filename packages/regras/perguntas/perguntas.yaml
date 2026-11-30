@@ -1,0 +1,24 @@
+# Rascunho. As treze perguntas da entrevista entram aqui depois do teste com
+# cinco pessoas. "Não sei" não é listado: toda pergunta aceita essa resposta.
+
+- id: contas
+  texto: As pessoas vão criar uma conta e entrar no app?
+  ajuda: Vale qualquer forma de entrar, com senha, link no e-mail ou conta do Google.
+  porque: Quando existe conta, cada pessoa só pode ver e mudar o que é dela, e isso precisa ser garantido no banco, não na tela.
+  opcoes:
+    - id: sim
+      texto: Sim
+      exemplo: Clientes entram para ver os próprios agendamentos.
+    - id: nao
+      texto: Não, qualquer um usa sem entrar
+      exemplo: Uma página com formulário de contato.
+
+- id: dados_pessoais
+  texto: O app guarda dados que identificam alguém?
+  ajuda: Nome, telefone, e-mail, CPF, endereço, foto.
+  porque: Dado pessoal coloca o app dentro da LGPD, que exige medidas de segurança desde o projeto.
+  opcoes:
+    - id: sim
+      texto: Sim
+    - id: nao
+      texto: Não
