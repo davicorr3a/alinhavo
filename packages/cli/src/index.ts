@@ -89,7 +89,11 @@ async function conferirAcesso(
 programa
   .command("verificar")
   .description("Confere o projeto contra os requisitos que valem para ele.")
-  .action(async () => {
+  .option(
+    "--estrito",
+    "falha também quando uma verificação não pôde rodar, como os testes de acesso com o banco parado",
+  )
+  .action(async (opcoes: { estrito?: boolean }) => {
     const requisitos = gerarRequisitos(base, lerRespostas());
     const precisaAcesso = requisitos.some((r) => r.verificacao.camada === "testes-de-acesso");
     const acesso = precisaAcesso ? await conferirAcesso(process.cwd()) : undefined;
@@ -105,7 +109,11 @@ programa
       console.log(`${`[${situacao}]`.padEnd(largura + 1)} ${requisito.id}  ${requisito.titulo}`);
     }
 
-    if (acesso?.motivo) console.log(`\nTestes de acesso não conferidos: ${acesso.motivo}`);
+    if (acesso?.motivo) {
+      console.log(`\nTestes de acesso não conferidos: ${acesso.motivo}`);
+      // No CI, banco que não subiu não pode virar um check verde.
+      if (opcoes.estrito) process.exitCode = 1;
+    }
 
     const problemas = acesso?.problemas ?? [];
     if (problemas.length > 0) {

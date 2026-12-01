@@ -20,3 +20,54 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
+
+  integracao-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "alinhavo..." build
+      - run: supabase db start
+        working-directory: exemplos/agendamento-supabase
+      - run: pnpm --filter alinhavo test
+        env:
+          ALINHAVO_TESTE_SUPABASE: "1"
+
+  action-aprova:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./packages/action
+        with:
+          pasta: exemplos/agendamento-supabase
+
+  # Uma Action que nunca reprova passaria nos outros jobs. Aqui o exemplo ganha
+  # uma asserção vazia e a verificação precisa falhar.
+  action-reprova:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Estraga o teste do exemplo
+        run: |
+          cp -r exemplos/agendamento-supabase "$RUNNER_TEMP/estragado"
+          sed -i "s/^select \* from finish();/select ok(true, 'alinhavo: agendamentos negado, teste vazio');\n&/" \
+            "$RUNNER_TEMP/estragado/supabase/tests/agendamentos.test.sql"
+          grep -q "teste vazio" "$RUNNER_TEMP/estragado/supabase/tests/agendamentos.test.sql"
+      - id: verificacao
+        uses: ./packages/action
+        continue-on-error: true
+        with:
+          pasta: ${{ runner.temp }}/estragado
+      - name: Confere que a verificação reprovou
+        if: steps.verificacao.outcome != 'failure'
+        run: |
+          echo "A verificação deveria ter reprovado o teste vazio."
+          exit 1

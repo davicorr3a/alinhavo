@@ -1,15 +1,48 @@
 name: Alinhavo
 description: Confere os requisitos mínimos de segurança do projeto a cada mudança.
 inputs:
-  versao:
-    description: Versão do Alinhavo a usar.
+  pasta:
+    description: Pasta do projeto, relativa à raiz do repositório.
     required: false
-    default: latest
+    default: "."
 runs:
   using: composite
   steps:
     - uses: actions/setup-node@v4
       with:
         node-version: 22
-    - shell: bash
-      run: npx --yes alinhavo@${{ inputs.versao }} verificar
+
+    # Enquanto o pacote não está no npm, a CLI é compilada a partir do código
+    # que o GitHub baixa junto com esta Action.
+    - name: Prepara o Alinhavo
+      shell: bash
+      working-directory: ${{ github.action_path }}/../..
+      run: |
+        corepack enable
+        pnpm install --frozen-lockfile
+        pnpm --filter "alinhavo..." build
+
+    - name: Confere se o projeto usa Supabase
+      id: projeto
+      shell: bash
+      working-directory: ${{ inputs.pasta }}
+      run: |
+        if [ -f supabase/config.toml ]; then
+          echo "supabase=sim" >> "$GITHUB_OUTPUT"
+        fi
+
+    - if: steps.projeto.outputs.supabase == 'sim'
+      uses: supabase/setup-cli@v1
+      with:
+        version: 3.4.0
+
+    - name: Sobe o banco local do Supabase
+      if: steps.projeto.outputs.supabase == 'sim'
+      shell: bash
+      working-directory: ${{ inputs.pasta }}
+      run: supabase db start
+
+    - name: Verifica
+      shell: bash
+      working-directory: ${{ inputs.pasta }}
+      run: node "${{ github.action_path }}/../cli/dist/index.js" verificar --estrito
