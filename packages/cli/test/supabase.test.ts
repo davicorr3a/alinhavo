@@ -76,6 +76,31 @@ create policy "Todo mundo vê" on public.agendamentos for select using (true);
     expect(mensagens).toContain(`O teste "${VE_O_SEU}" falhou.`);
   });
 
+  it("pega tentativa feita num comando solto antes da asserção", async () => {
+    // Estilo que o Lovable gerou: tenta alterar, volta a ser postgres e só
+    // então confere. Com a mutação só na asserção, a conferência passa sozinha.
+    const descricao = "alinhavo: agendamentos negado, Ana não altera o agendamento do Bruno";
+    const sql = original.sql.replace(
+      /with alterados as \([\s\S]*?Ana não altera o agendamento do Bruno'\n\);/,
+      `update public.agendamentos set observacao = 'mexi'
+  where id = '10000000-0000-0000-0000-00000000000b';
+reset role;
+select is(
+  (select observacao from public.agendamentos where id = '10000000-0000-0000-0000-00000000000b'),
+  null,
+  '${descricao}'
+);
+set local role authenticated;`,
+    );
+    expect(sql).not.toBe(original.sql);
+
+    const { problemas } = await verificarAcesso(banco, [{ ...original, sql }]);
+
+    expect(problemas.map((p) => p.mensagem)).toEqual([
+      `O teste "${descricao}" continua passando com a Row Level Security de agendamentos desligada, então ele não confere bloqueio nenhum.`,
+    ]);
+  });
+
   it("pega inserção bloqueada sem throws_ok, que derruba o resto do arquivo", async () => {
     const descricao = "alinhavo: agendamentos negado, Ana não marca agendamento em nome do Bruno";
     const arquivo = trocarAssercao(

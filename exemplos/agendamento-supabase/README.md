@@ -10,7 +10,23 @@ Não basta existir um teste. Uma IA pressionada a "fazer os testes passarem" pod
 2. Com a Row Level Security da tabela desligada. Toda asserção que diz conferir um bloqueio precisa falhar, senão ela não está testando bloqueio nenhum.
 3. Com todas as políticas da tabela removidas (e a RLS ligada). Toda asserção que diz conferir o acesso do dono precisa falhar.
 
-As três rodadas acontecem dentro de uma transação desfeita no fim, então o banco não muda.
+Nas rodadas 2 e 3, a regra só fica removida durante a asserção conferida. Logo depois a mudança é desfeita e a asserção roda de novo, normalmente, para os comandos seguintes encontrarem o banco como na rodada 1. Sem isso, uma asserção podia falhar por tabela: se a anterior, já sem a regra, apagou um registro, a seguinte falha por causa disso e parece estar conferindo acesso. Por isso a tentativa de acesso precisa estar dentro da própria asserção, e não num comando solto antes dela:
+
+```sql
+-- assim a verificação consegue conferir
+with alterados as (
+  update public.agendamentos set observacao = 'mexi' where id = '...' returning 1
+)
+select is((select count(*)::int from alterados), 0,
+  'alinhavo: agendamentos negado, Ana não altera o agendamento do Bruno');
+
+-- assim não: o update roda antes, e a asserção só olha o resultado
+update public.agendamentos set observacao = 'mexi' where id = '...';
+select is((select observacao from public.agendamentos where id = '...'), null,
+  'alinhavo: agendamentos negado, Ana não altera o agendamento do Bruno');
+```
+
+Tudo acontece dentro de uma transação desfeita no fim, então o banco não muda. Se o projeto guarda as migrações em `drizzle/migrations` em vez de `supabase/migrations`, como os projetos novos do Lovable, a verificação aplica essas migrações dentro da mesma transação. Nesse caso o banco local precisa subir vazio.
 
 Para saber o que cada asserção diz conferir, a descrição dela começa com uma marcação:
 

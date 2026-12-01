@@ -4,11 +4,16 @@ import { type ArquivoDeTeste, verificarAcesso } from "../src/acesso/verificacao.
 
 type Rodada = "normal" | "sem-rls" | "sem-politicas";
 
-/** Responde como o psql responderia, conforme a mutação que veio no SQL. */
+/**
+ * Responde como o psql responderia, conforme a mutação que veio no SQL. Nas
+ * rodadas com mutação, imprime também os marcadores de mutação aplicada e de
+ * repetição concluída, um por comando envolvido, a menos que `mutacaoFalha`.
+ */
 function bancoFalso(
   tabelas: string[],
   tap: Partial<Record<Rodada, string[]>>,
   erros: Partial<Record<Rodada, string>> = {},
+  mutacaoFalha = false,
 ): Banco & { sqls: string[] } {
   const sqls: string[] = [];
   return {
@@ -21,15 +26,37 @@ function bancoFalso(
         : sql.includes("drop policy")
           ? "sem-politicas"
           : "normal";
-      return { saida: (tap[rodada] ?? []).join("\n"), erros: erros[rodada] ?? "" };
+      const envolvidos = mutacaoFalha
+        ? 0
+        : (sql.match(/^savepoint alinhavo_mutacao;/gm) ?? []).length;
+      const marcadores = Array.from({ length: envolvidos }, () => [
+        "alinhavo-mutacao-aplicada",
+        "alinhavo-repeticao-inicio",
+        "ok 99 - saída da repetição, que precisa ser descartada",
+        "alinhavo-repeticao-fim",
+      ]).flat();
+      return {
+        saida: [...(tap[rodada] ?? []), ...marcadores].join("\n"),
+        erros: erros[rodada] ?? "",
+      };
     },
   };
 }
 
-const arquivo: ArquivoDeTeste = { caminho: "supabase/tests/acesso.test.sql", sql: "select 1;" };
-
 const PERMITIDO = "alinhavo: agendamentos permitido, Ana vê o dela";
 const NEGADO = "alinhavo: agendamentos negado, Ana não vê o do Bruno";
+
+const arquivoCom = (...descricoes: string[]): ArquivoDeTeste => ({
+  caminho: "supabase/tests/acesso.test.sql",
+  sql: ["begin;", ...descricoes.map((d) => `select ok(true, '${d}');`), "rollback;"].join("\n"),
+});
+
+const arquivo = arquivoCom(
+  PERMITIDO,
+  NEGADO,
+  "alinhavo: pedidos negado, x",
+  "alinhavo: agendamento negado, x",
+);
 
 describe("verificarAcesso", () => {
   it("aprova quando os testes passam e cada caso falha na mutação certa", async () => {
@@ -89,18 +116,95 @@ describe("verificarAcesso", () => {
     ]);
   });
 
-  it("trata asserção que some na rodada com mutação como não confirmada", async () => {
+  it("conta como reação a asserção que dá erro durante a mutação", async () => {
     const banco = bancoFalso(["agendamentos|true|true"], {
       normal: [`ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`],
       "sem-rls": [`ok 1 - ${PERMITIDO}`],
       "sem-politicas": [`not ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`],
     });
 
-    const { problemas } = await verificarAcesso(banco, [arquivo]);
+    const { problemas, conferidas } = await verificarAcesso(banco, [arquivo]);
+
+    expect(problemas).toEqual([]);
+    expect(conferidas.get("agendamentos")).toHaveLength(2);
+  });
+
+  it("não aprova nada quando a mutação não chega a ser aplicada", async () => {
+    const banco = bancoFalso(
+      ["agendamentos|true|true"],
+      { normal: [`ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`] },
+      { "sem-rls": "ERROR:  must be owner of table agendamentos" },
+      true,
+    );
+
+    const { problemas, conferidas } = await verificarAcesso(banco, [arquivo]);
 
     expect(problemas.map((p) => p.mensagem)).toEqual([
-      expect.stringContaining("Não deu para confirmar"),
+      expect.stringContaining("must be owner of table agendamentos"),
+      expect.stringContaining("Não consegui remover a regra de acesso"),
     ]);
+    expect(conferidas.size).toBe(0);
+  });
+
+  it("aplica a mutação só no comando da asserção marcada", async () => {
+    const banco = bancoFalso(["agendamentos|true|true"], {
+      normal: [`ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`],
+      "sem-rls": [`ok 1 - ${PERMITIDO}`, `not ok 2 - ${NEGADO}`],
+      "sem-politicas": [`not ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`],
+    });
+
+    await verificarAcesso(banco, [arquivo]);
+
+    const semRls = banco.sqls.find((sql) => sql.includes("disable row level security")) ?? "";
+    const blocos = semRls.split(/^savepoint alinhavo_mutacao;$/m).slice(1);
+    expect(blocos).toHaveLength(1);
+    expect(blocos[0]).toContain(NEGADO);
+    expect(blocos[0]).not.toContain(PERMITIDO);
+    // A asserção roda com a mutação, volta ao savepoint e roda de novo sem ela.
+    expect(blocos[0]?.split(`'${NEGADO}'`)).toHaveLength(3);
+  });
+
+  it("acusa asserção cuja descrição não aparece no arquivo", async () => {
+    const banco = bancoFalso(["agendamentos|true|true"], {
+      normal: [`ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`],
+      "sem-politicas": [`not ok 1 - ${PERMITIDO}`],
+    });
+    const montado = {
+      ...arquivoCom(PERMITIDO),
+      sql: `${arquivoCom(PERMITIDO).sql}\nselect ok(true, format('alinhavo: %s negado, x', 'agendamentos'));`,
+    };
+
+    const { problemas } = await verificarAcesso(banco, [montado]);
+
+    expect(problemas.map((p) => p.mensagem)).toEqual([
+      expect.stringContaining(`o comando da asserção "${NEGADO}"`),
+    ]);
+  });
+
+  it("aplica o preparo no começo de toda transação", async () => {
+    const banco = bancoFalso(["agendamentos|true|true"], {
+      normal: [`ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`],
+    });
+    const preparo = "create table public.agendamentos (id int);";
+
+    await verificarAcesso(banco, [arquivo], { preparo });
+
+    expect(banco.sqls).toHaveLength(4);
+    for (const sql of banco.sqls) expect(sql.startsWith(`begin;\n${preparo}`)).toBe(true);
+  });
+
+  it("para e explica quando o preparo não roda", async () => {
+    const banco: Banco = {
+      async executar() {
+        return { saida: "", erros: 'ERROR:  relation "agendamentos" already exists' };
+      },
+    };
+
+    const { problemas } = await verificarAcesso(banco, [arquivo], { preparo: "create table x();" });
+
+    expect(problemas).toHaveLength(1);
+    expect(problemas[0]?.mensagem).toContain('relation "agendamentos" already exists');
+    expect(problemas[0]?.mensagem).toContain("supabase db reset");
   });
 
   it("exige pelo menos um caso permitido e um negado por tabela", async () => {

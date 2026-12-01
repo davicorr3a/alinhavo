@@ -15,6 +15,7 @@ import {
   bancoDoSupabaseLocal,
   ehProjetoSupabase,
   lerArquivosDeTeste,
+  lerMigracoesForaDoSupabase,
   type Problema,
   verificarAcesso,
 } from "./acesso/index.js";
@@ -67,7 +68,15 @@ async function conferirAcesso(
   }
   try {
     const banco = await bancoDoSupabaseLocal(raiz);
-    const { problemas } = await verificarAcesso(banco, lerArquivosDeTeste(raiz));
+    const migracoes = lerMigracoesForaDoSupabase(raiz);
+    if (migracoes) {
+      console.log(
+        `As migrações estão em ${migracoes.pasta}. Vou aplicá-las numa transação desfeita a cada rodada, então o banco local precisa estar vazio.\n`,
+      );
+    }
+    const { problemas } = await verificarAcesso(banco, lerArquivosDeTeste(raiz), {
+      ...(migracoes && { preparo: migracoes.sql }),
+    });
     return { situacao: problemas.length === 0 ? "conferido" : "falhou", problemas };
   } catch (erro) {
     if (erro instanceof BancoIndisponivel) {

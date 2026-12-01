@@ -1,5 +1,6 @@
 import type { Banco } from "./banco.js";
-import { type Assercao, type Caso, errosDoPostgres, lerTap } from "./tap.js";
+import { type Comando, separarComandos } from "./sql.js";
+import { type Assercao, type Caso, errosDoPostgres, lerMarcacao, lerTap } from "./tap.js";
 
 export interface ArquivoDeTeste {
   caminho: string;
@@ -19,9 +20,18 @@ export interface Problema {
 
 export interface ResultadoAcesso {
   tabelas: TabelaComDono[];
-  /** Asserções marcadas que passaram nas três rodadas, por tabela. */
+  /** Asserções marcadas que passaram na rodada normal e falharam na mutação certa, por tabela. */
   conferidas: Map<string, Assercao[]>;
   problemas: Problema[];
+}
+
+export interface OpcoesDeAcesso {
+  /**
+   * SQL que roda no começo de toda transação, antes dos testes. Serve para
+   * aplicar migrações que o `supabase start` não aplica, como as do Drizzle,
+   * sem deixar nada no banco.
+   */
+  preparo?: string;
 }
 
 type Mutacao = "sem-rls" | "sem-politicas";
@@ -67,48 +77,105 @@ function lerTabelas(saida: string): Tabela[] {
     .sort((a, b) => a.nome.localeCompare(b.nome));
 }
 
-const identificador = (nome: string) => `"${nome.replaceAll('"', '""')}"`;
 const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
 
-function sqlDaMutacao(mutacao: Mutacao, tabela: string): string {
-  if (mutacao === "sem-rls") {
-    return `alter table public.${identificador(tabela)} disable row level security;`;
+const SENTINELA = "alinhavo-mutacao-aplicada";
+const REPETICAO_INICIO = "alinhavo-repeticao-inicio";
+const REPETICAO_FIM = "alinhavo-repeticao-fim";
+
+/** Tira da saída o que a repetição sem mutação imprimiu e conta as repetições completas. */
+function separarRepeticoes(saida: string): { saida: string; repeticoes: number } {
+  const linhas: string[] = [];
+  let dentro = false;
+  let repeticoes = 0;
+  for (const linha of saida.split(/\r?\n/)) {
+    const limpa = linha.trim();
+    if (limpa === REPETICAO_INICIO) dentro = true;
+    else if (limpa === REPETICAO_FIM) {
+      dentro = false;
+      repeticoes++;
+    } else if (!dentro) linhas.push(linha);
   }
-  return `do $alinhavo$
-declare p record;
-begin
-  for p in select policyname from pg_policies
-    where schemaname = 'public' and tablename = ${literal(tabela)}
-  loop
-    execute format('drop policy %I on public.%I', p.policyname, ${literal(tabela)});
-  end loop;
-end
-$alinhavo$;`;
+  return { saida: linhas.join("\n"), repeticoes };
 }
 
 /*
- * Tudo roda dentro de uma transação desfeita no fim, inclusive a mutação. O
- * begin e o rollback do próprio arquivo de teste só geram avisos, e o banco
- * volta ao que era em qualquer caso.
+ * Os testes costumam rodar como `authenticated`, que não pode mexer na tabela.
+ * A mutação volta para o usuário da sessão, aplica a mudança e devolve o papel
+ * de antes, sem tocar no request.jwt.claims.
  */
-function montarExecucao(arquivo: ArquivoDeTeste, mutacao?: { tipo: Mutacao; tabela: string }) {
-  const preparo = mutacao ? sqlDaMutacao(mutacao.tipo, mutacao.tabela) : "";
-  return `begin;\n${preparo}\n${arquivo.sql}\nrollback;\n`;
+function sqlDaMutacao(mutacao: Mutacao, tabela: string): string {
+  const mudanca =
+    mutacao === "sem-rls"
+      ? `execute format('alter table public.%I disable row level security', ${literal(tabela)});`
+      : `for p in select policyname from pg_policies
+    where schemaname = 'public' and tablename = ${literal(tabela)}
+  loop
+    execute format('drop policy %I on public.%I', p.policyname, ${literal(tabela)});
+  end loop;`;
+  return `do $alinhavo$
+declare papel text := current_user; p record;
+begin
+  perform set_config('role', 'none', true);
+  ${mudanca}
+  perform set_config('role', papel, true);
+end
+$alinhavo$;
+select '${SENTINELA}';`;
+}
+
+function marcacoesDoComando(comando: Comando) {
+  return comando.literais.flatMap((texto) => {
+    const marcacao = lerMarcacao(texto);
+    return marcacao ? [{ descricao: texto.trim(), ...marcacao }] : [];
+  });
+}
+
+/*
+ * Na rodada normal, o arquivo roda inteiro dentro de uma transação desfeita.
+ * Nas rodadas com mutação, só o comando de cada asserção marcada roda com a
+ * regra removida, entre um savepoint e o rollback para ele. Assim uma
+ * asserção só conta como conferida se ela mesma reagir à mudança, e não
+ * porque um comando anterior, já sem a regra, mexeu nos dados.
+ *
+ * O rollback também desfaz o que a asserção faria normalmente (o insert de um
+ * "permitido", por exemplo). Por isso ela roda de novo logo depois, sem
+ * mutação, e a saída dessa repetição é descartada: o estado para os comandos
+ * seguintes fica igual ao da rodada normal.
+ */
+function montarExecucao(
+  arquivo: ArquivoDeTeste,
+  preparo: string,
+  mutacao?: { tipo: Mutacao; tabela: string; caso: Caso },
+): { sql: string; envolvidos: Set<string> } {
+  const envolvidos = new Set<string>();
+  let corpo = arquivo.sql;
+  if (mutacao) {
+    corpo = separarComandos(arquivo.sql)
+      .map((comando) => {
+        const alvos = marcacoesDoComando(comando).filter(
+          (m) => m.tabela === mutacao.tabela && m.caso === mutacao.caso,
+        );
+        if (alvos.length === 0) return comando.texto;
+        for (const alvo of alvos) envolvidos.add(alvo.descricao);
+        const texto = comando.texto.endsWith(";") ? comando.texto : `${comando.texto};`;
+        return `savepoint alinhavo_mutacao;
+${sqlDaMutacao(mutacao.tipo, mutacao.tabela)}
+${texto}
+rollback to savepoint alinhavo_mutacao;
+select '${REPETICAO_INICIO}';
+${texto}
+select '${REPETICAO_FIM}';`;
+      })
+      .join("\n");
+  }
+  return { sql: `begin;\n${preparo}\n${corpo}\nrollback;\n`, envolvidos };
 }
 
 interface Rodada {
   arquivo: ArquivoDeTeste;
   assercoes: Assercao[];
   erros: string[];
-}
-
-async function rodar(
-  banco: Banco,
-  arquivo: ArquivoDeTeste,
-  mutacao?: { tipo: Mutacao; tabela: string },
-): Promise<Rodada> {
-  const { saida, erros } = await banco.executar(montarExecucao(arquivo, mutacao));
-  return { arquivo, assercoes: lerTap(saida), erros: errosDoPostgres(erros) };
 }
 
 // Descrições podem se repetir; a chave conta a ocorrência para casar as rodadas.
@@ -123,43 +190,50 @@ function chaves(assercoes: Assercao[]): Map<string, Assercao> {
   return resultado;
 }
 
+const DENTRO_DA_ASSERCAO =
+  "A tentativa de acesso precisa acontecer dentro da própria asserção: use throws_ok para o que deve ser bloqueado e, para update e delete, is() sobre um with ... returning que conta as linhas afetadas. Não faça a tentativa num comando solto antes da asserção.";
+
 const pedidoDeTestes = (tabela: string) =>
-  `Crie em supabase/tests um teste pgTAP para a tabela ${tabela} que entra como um usuário (set local role authenticated e request.jwt.claims) e confere duas coisas: o que ele consegue fazer com as próprias linhas e o que ele não consegue fazer com as linhas de outro usuário. Comece a descrição de cada asserção com "alinhavo: ${tabela} permitido" ou "alinhavo: ${tabela} negado", seguido do que ela confere. Precisa existir pelo menos uma asserção de cada tipo, e cada uma tem que falhar se a regra de acesso for removida.`;
+  `Crie em supabase/tests um teste pgTAP para a tabela ${tabela} que entra como um usuário (set local role authenticated e request.jwt.claims) e confere duas coisas: o que ele consegue fazer com as próprias linhas e o que ele não consegue fazer com as linhas de outro usuário. Comece a descrição de cada asserção com "alinhavo: ${tabela} permitido" ou "alinhavo: ${tabela} negado", seguido do que ela confere, escrita como texto fixo entre aspas simples. Precisa existir pelo menos uma asserção de cada tipo, e cada uma tem que falhar se a regra de acesso for removida. ${DENTRO_DA_ASSERCAO}`;
 
 function problemaDaMutacao(
   caso: Caso,
   assercao: Assercao,
   arquivo: ArquivoDeTeste,
   tabela: string,
-  depois: Assercao | undefined,
 ): Omit<Problema, "tabela"> {
   const teste = `O teste "${assercao.descricao}" em ${arquivo.caminho}`;
-  if (!depois) {
-    return {
-      mensagem: `Não deu para confirmar o teste "${assercao.descricao}": quando a regra de acesso de ${tabela} foi removida, o arquivo parou antes de chegar nele.`,
-      pedidoDeCorrecao: `${teste} não chega a rodar quando a regra de acesso da tabela ${tabela} é removida, porque algum comando antes dele dá erro. Envolva as operações que podem ser bloqueadas em throws_ok ou lives_ok, para o arquivo rodar até o fim nos dois casos.`,
-    };
-  }
   if (caso === "negado") {
     return {
       mensagem: `O teste "${assercao.descricao}" continua passando com a Row Level Security de ${tabela} desligada, então ele não confere bloqueio nenhum.`,
-      pedidoDeCorrecao: `${teste} passa mesmo quando a tabela ${tabela} fica sem Row Level Security. Reescreva a asserção para que ela tente, como um usuário, ler ou alterar uma linha de outro usuário e confirme que não conseguiu. Ela precisa falhar se a regra de acesso for removida. Se a asserção confere outra regra que não é de acesso (horário, formato, duplicidade), mantenha o teste e só tire o "alinhavo:" do começo da descrição.`,
+      pedidoDeCorrecao: `${teste} passa mesmo quando a tabela ${tabela} fica sem Row Level Security durante a asserção. Reescreva a asserção para que ela tente, como um usuário, ler ou alterar uma linha de outro usuário e confirme que não conseguiu. ${DENTRO_DA_ASSERCAO} Se a asserção confere outra regra que não é de acesso (horário, formato, duplicidade), mantenha o teste e só tire o "alinhavo:" do começo da descrição.`,
     };
   }
   return {
     mensagem: `O teste "${assercao.descricao}" continua passando sem nenhuma política em ${tabela}, então ele não confere que o dono consegue usar os próprios dados.`,
-    pedidoDeCorrecao: `${teste} passa mesmo quando a tabela ${tabela} fica sem nenhuma política de acesso. Reescreva a asserção para que ela leia ou altere, como um usuário, uma linha dele mesmo e confirme o resultado. Um lives_ok sozinho não basta: quando a política bloqueia um update ou delete, o comando não dá erro, só não muda nada. Confira o valor gravado depois, com is() ou results_eq(). A asserção precisa falhar se a política que libera o dono for removida.`,
+    pedidoDeCorrecao: `${teste} passa mesmo quando a tabela ${tabela} fica sem nenhuma política de acesso durante a asserção. Reescreva a asserção para que ela leia ou altere, como um usuário, uma linha dele mesmo e confirme o resultado. Um lives_ok sozinho não basta: quando a política bloqueia um update ou delete, o comando não dá erro, só não muda nada. Confira o resultado com is() ou results_eq(). A asserção precisa falhar se a política que libera o dono for removida.`,
   };
 }
 
 export async function verificarAcesso(
   banco: Banco,
   arquivos: ArquivoDeTeste[],
+  opcoes: OpcoesDeAcesso = {},
 ): Promise<ResultadoAcesso> {
+  const preparo = opcoes.preparo ?? "";
   const problemas: Problema[] = [];
   const conferidas = new Map<string, Assercao[]>();
 
-  const todas = lerTabelas((await banco.executar(SQL_TABELAS)).saida);
+  const catalogo = await banco.executar(`begin;\n${preparo}\n${SQL_TABELAS}\nrollback;\n`);
+  const errosDoPreparo = preparo ? errosDoPostgres(catalogo.erros) : [];
+  if (errosDoPreparo.length > 0) {
+    problemas.push({
+      mensagem: `Não consegui aplicar as migrações do projeto no banco local: ${errosDoPreparo[0]}. Se o banco local já tem essas tabelas, rode "supabase db reset" e tente de novo.`,
+      pedidoDeCorrecao: `As migrações do banco não rodam do começo num banco vazio. O primeiro erro foi "${errosDoPreparo[0]}". Corrija as migrações para que elas criem o banco inteiro, na ordem, sem depender de nada criado à mão.`,
+    });
+    return { tabelas: [], conferidas, problemas };
+  }
+  const todas = lerTabelas(catalogo.saida);
 
   // No Supabase, toda tabela de public fica exposta pela API com a chave
   // pública. Sem RLS, ela está aberta, tenha dono ou não.
@@ -194,7 +268,8 @@ export async function verificarAcesso(
   // Rodada normal: tudo precisa passar.
   const normais: Rodada[] = [];
   for (const arquivo of arquivos) {
-    const rodada = await rodar(banco, arquivo);
+    const { saida, erros } = await banco.executar(montarExecucao(arquivo, preparo).sql);
+    const rodada = { arquivo, assercoes: lerTap(saida), erros: errosDoPostgres(erros) };
     normais.push(rodada);
     for (const erro of rodada.erros) {
       problemas.push({
@@ -264,10 +339,31 @@ export async function verificarAcesso(
       const passaram = lista.filter(({ assercao }) => assercao.ok);
       const arquivosEnvolvidos = [...new Set(passaram.map(({ rodada }) => rodada.arquivo))];
       for (const arquivo of arquivosEnvolvidos) {
+        const execucao = montarExecucao(arquivo, preparo, {
+          tipo: mutacao,
+          tabela: tabela.nome,
+          caso,
+        });
+        const bruta = await banco.executar(execucao.sql);
+        const { saida, repeticoes } = separarRepeticoes(bruta.saida);
+        const erros = bruta.erros;
+        const aplicadas = saida.split(/\r?\n/).filter((l) => l.trim() === SENTINELA).length;
+        const comandosEnvolvidos = (execucao.sql.match(/^savepoint alinhavo_mutacao;/gm) ?? [])
+          .length;
+        // Se alguma mutação ou repetição não chegou ao fim, a transação abortou
+        // e as asserções seguintes sumiram da saída. Sumir aqui não é reagir.
+        if (aplicadas < comandosEnvolvidos || repeticoes < comandosEnvolvidos) {
+          problemas.push({
+            tabela: tabela.nome,
+            mensagem: `Não consegui remover a regra de acesso de ${tabela.nome} para conferir os testes de ${arquivo.caminho}: ${errosDoPostgres(erros)[0] ?? "erro desconhecido"}`,
+            pedidoDeCorrecao:
+              "Isso é uma falha da verificação, não do app. Rode de novo e, se continuar, abra uma issue no Alinhavo com esta mensagem.",
+          });
+          continue;
+        }
+
+        const mutada = chaves(lerTap(saida));
         const normal = chaves(normais.find((r) => r.arquivo === arquivo)?.assercoes ?? []);
-        const mutada = chaves(
-          (await rodar(banco, arquivo, { tipo: mutacao, tabela: tabela.nome })).assercoes,
-        );
         for (const [chave, assercao] of normal) {
           if (
             !assercao.ok ||
@@ -276,14 +372,24 @@ export async function verificarAcesso(
           ) {
             continue;
           }
+          if (!execucao.envolvidos.has(assercao.descricao)) {
+            problemas.push({
+              tabela: tabela.nome,
+              mensagem: `Não achei no arquivo ${arquivo.caminho} o comando da asserção "${assercao.descricao}".`,
+              pedidoDeCorrecao: `Em ${arquivo.caminho}, escreva a descrição da asserção "${assercao.descricao}" como texto fixo entre aspas simples, dentro do próprio comando da asserção, sem montar o texto com format() ou concatenação.`,
+            });
+            continue;
+          }
+          // Sem a linha no resultado, a asserção deu erro. Como só ela rodou
+          // com a regra removida, o erro veio da mudança: ela reagiu.
           const depois = mutada.get(chave);
-          if (depois && !depois.ok) {
+          if (!depois?.ok) {
             if (!confirmadas.includes(assercao)) confirmadas.push(assercao);
             continue;
           }
           problemas.push({
             tabela: tabela.nome,
-            ...problemaDaMutacao(caso, assercao, arquivo, tabela.nome, depois),
+            ...problemaDaMutacao(caso, assercao, arquivo, tabela.nome),
           });
         }
       }
