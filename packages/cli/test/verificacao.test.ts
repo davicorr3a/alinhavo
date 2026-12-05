@@ -257,6 +257,26 @@ describe("verificarAcesso", () => {
     expect(mensagens).toContainEqual(`O teste "${NEGADO}" falhou.`);
   });
 
+  it("mostra só o primeiro erro de um arquivo que parou", async () => {
+    const banco = bancoFalso(
+      ["agendamentos|true|true"],
+      { normal: [`ok 1 - ${PERMITIDO}`] },
+      {
+        normal: [
+          "psql:<stdin>:9: ERROR:  WITH clause containing a data-modifying statement must be at the top level",
+          "psql:<stdin>:10: ERROR:  current transaction is aborted, commands ignored until end of transaction block",
+          "psql:<stdin>:11: ERROR:  current transaction is aborted, commands ignored until end of transaction block",
+        ].join("\n"),
+      },
+    );
+
+    const { problemas } = await verificarAcesso(banco, [arquivo]);
+    const erros = problemas.filter((p) => p.mensagem.includes("parou com erro"));
+
+    expect(erros).toHaveLength(1);
+    expect(erros[0]?.mensagem).toContain("WITH clause containing");
+  });
+
   it("acusa projeto sem nenhum teste", async () => {
     const { problemas } = await verificarAcesso(bancoFalso(["agendamentos|true|true"], {}), []);
     expect(problemas.map((p) => p.mensagem)).toEqual([

@@ -27,14 +27,25 @@ runs:
       shell: bash
       working-directory: ${{ inputs.pasta }}
       run: |
-        if [ -f supabase/config.toml ]; then
+        if [ -d supabase ]; then
           echo "supabase=sim" >> "$GITHUB_OUTPUT"
+        fi
+        if [ -f supabase/config.toml ] || [ -f supabase/config.jsonc ] || [ -f supabase/config.json ]; then
+          echo "configuracao=sim" >> "$GITHUB_OUTPUT"
         fi
 
     - if: steps.projeto.outputs.supabase == 'sim'
       uses: supabase/setup-cli@v1
       with:
         version: 3.4.0
+
+    # O Bolt entrega a pasta supabase sem o arquivo de configuração. O init só
+    # vale para esta execução, nada volta para o repositório.
+    - name: Cria a configuração do Supabase
+      if: steps.projeto.outputs.supabase == 'sim' && steps.projeto.outputs.configuracao != 'sim'
+      shell: bash
+      working-directory: ${{ inputs.pasta }}
+      run: supabase init < /dev/null
 
     - name: Sobe o banco local do Supabase
       if: steps.projeto.outputs.supabase == 'sim'

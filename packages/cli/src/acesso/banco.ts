@@ -33,10 +33,26 @@ function rodar(
   });
 }
 
+// A CLI do Supabase 3.x cria config.jsonc no init; projetos mais antigos têm config.toml.
+// No JSON, exigir início de linha, { ou vírgula antes da chave deixa de fora um
+// "project_id" comentado com //, que o arquivo gerado pelo init tem mais abaixo.
+const PROJECT_ID_JSON = /(?:^|[{,])\s*"project_id"\s*:\s*"([^"]+)"/m;
+const CONFIGURACOES = [
+  { arquivo: "config.toml", projectId: /^\s*project_id\s*=\s*"([^"]+)"/m },
+  { arquivo: "config.jsonc", projectId: PROJECT_ID_JSON },
+  { arquivo: "config.json", projectId: PROJECT_ID_JSON },
+];
+
+export function temConfiguracaoDoSupabase(raiz: string): boolean {
+  return CONFIGURACOES.some(({ arquivo }) => existsSync(join(raiz, "supabase", arquivo)));
+}
+
 export function lerIdDoProjeto(raiz: string): string | undefined {
-  const config = join(raiz, "supabase", "config.toml");
-  if (!existsSync(config)) return undefined;
-  return /^\s*project_id\s*=\s*"([^"]+)"/m.exec(readFileSync(config, "utf8"))?.[1];
+  for (const { arquivo, projectId } of CONFIGURACOES) {
+    const caminho = join(raiz, "supabase", arquivo);
+    if (existsSync(caminho)) return projectId.exec(readFileSync(caminho, "utf8"))?.[1];
+  }
+  return undefined;
 }
 
 export class BancoIndisponivel extends Error {
@@ -52,9 +68,14 @@ export class BancoIndisponivel extends Error {
  * o cliente do Postgres instalado.
  */
 export async function bancoDoSupabaseLocal(raiz: string): Promise<Banco> {
+  if (!temConfiguracaoDoSupabase(raiz)) {
+    throw new BancoIndisponivel(
+      'O projeto tem a pasta supabase, mas não tem o arquivo de configuração (supabase/config.toml ou config.jsonc). Ferramentas como o Bolt não incluem esse arquivo. Rode "supabase init" na pasta do projeto, depois "supabase start", e tente de novo.',
+    );
+  }
   const idDoProjeto = lerIdDoProjeto(raiz);
   if (!idDoProjeto) {
-    throw new BancoIndisponivel("Não achei o project_id em supabase/config.toml.");
+    throw new BancoIndisponivel("Não achei o project_id na configuração do Supabase.");
   }
   const conteiner = `supabase_db_${idDoProjeto}`;
 

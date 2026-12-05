@@ -2,11 +2,16 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { ArquivoDeTeste } from "./verificacao.js";
 
-export { BancoIndisponivel, bancoDoSupabaseLocal } from "./banco.js";
+export {
+  BancoIndisponivel,
+  bancoDoSupabaseLocal,
+  lerIdDoProjeto,
+  temConfiguracaoDoSupabase,
+} from "./banco.js";
 export { type Problema, type ResultadoAcesso, verificarAcesso } from "./verificacao.js";
 
 export function ehProjetoSupabase(raiz: string): boolean {
-  return existsSync(join(raiz, "supabase", "config.toml"));
+  return existsSync(join(raiz, "supabase"));
 }
 
 function arquivosSql(pasta: string): string[] {

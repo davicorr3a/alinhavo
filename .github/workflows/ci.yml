@@ -50,6 +50,19 @@ jobs:
         with:
           pasta: exemplos/agendamento-supabase
 
+  # Projetos do Bolt chegam sem supabase/config.toml.
+  action-sem-configuracao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tira a configuração do exemplo
+        run: |
+          cp -r exemplos/agendamento-supabase "$RUNNER_TEMP/sem-configuracao"
+          rm "$RUNNER_TEMP/sem-configuracao/supabase/config.toml"
+      - uses: ./packages/action
+        with:
+          pasta: ${{ runner.temp }}/sem-configuracao
+
   # Uma Action que nunca reprova passaria nos outros jobs. Aqui o exemplo ganha
   # uma asserção vazia e a verificação precisa falhar.
   action-reprova:

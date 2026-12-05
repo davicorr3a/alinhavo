@@ -271,9 +271,12 @@ export async function verificarAcesso(
     const { saida, erros } = await banco.executar(montarExecucao(arquivo, preparo).sql);
     const rodada = { arquivo, assercoes: lerTap(saida), erros: errosDoPostgres(erros) };
     normais.push(rodada);
-    for (const erro of rodada.erros) {
+    // Depois do primeiro erro o Postgres recusa o resto da transação, e os
+    // erros seguintes ("current transaction is aborted") só repetem o mesmo fato.
+    const [erro] = rodada.erros;
+    if (erro) {
       problemas.push({
-        mensagem: `O teste ${arquivo.caminho} parou com erro: ${erro}`,
+        mensagem: `O teste ${arquivo.caminho} parou com erro: ${erro}. O que vem depois desse ponto no arquivo não rodou.`,
         pedidoDeCorrecao: `O arquivo ${arquivo.caminho} para no meio com o erro "${erro}". Corrija o teste para que ele rode até o fim, sem apagar nenhuma asserção.`,
       });
     }
