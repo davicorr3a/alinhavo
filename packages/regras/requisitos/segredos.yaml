@@ -5,12 +5,48 @@
   fontes:
     - tipo: asvs
       id: V13.3.1
-    - tipo: asvs
-      id: V14.2.1
     - tipo: cwe
       id: CWE-798
+    - tipo: cwe
+      id: CWE-540
   verificacao:
     camada: codigo
-    como: Procura chaves secretas em variáveis com prefixo público (como NEXT_PUBLIC_), arquivos .env versionados e padrões conhecidos de chave no código.
-  pedidoDeCorrecao: Tire todas as chaves secretas do código que roda no navegador e de qualquer arquivo versionado. Guarde-as como variáveis de ambiente do servidor, adicione o .env ao .gitignore e troque as chaves que já ficaram expostas.
-  revisadoEm: 2026-11-27
+    como: Procura chaves secretas em variáveis com prefixo público (como NEXT_PUBLIC_ e VITE_), arquivos .env versionados e padrões conhecidos de chave no código.
+  pedidoDeCorrecao: Tire todas as chaves secretas do código que roda no navegador e de qualquer arquivo versionado. Faça as chamadas que precisam delas no servidor (Edge Function ou rota de API), guarde as chaves como variáveis de ambiente do servidor, adicione o .env ao .gitignore e troque as chaves que já ficaram expostas.
+  revisadoEm: 2026-12-06
+
+- id: SEG-02
+  titulo: Os serviços pagos têm limite de uso e de gasto
+  porque: Uma função que manda SMS, e-mail ou chama uma IA pode ser disparada em massa por qualquer pessoa. A conta chega no fim do mês, ou o serviço para de funcionar no meio do dia.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V2.4.1
+    - tipo: cwe
+      id: CWE-770
+  quando:
+    - pergunta: servicos_externos
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere se as funções que chamam serviços pagos limitam o uso por usuário e se a conta de cada serviço tem limite de gasto ou alerta.
+  pedidoDeCorrecao: Limite, no servidor, quantas vezes cada usuário ou endereço IP pode disparar funções que usam serviços pagos (e-mail, SMS, WhatsApp, IA) em um intervalo de tempo, e exija login onde fizer sentido. Configure também um limite de gasto ou alerta na conta de cada serviço.
+  revisadoEm: 2026-12-06
+
+- id: SEG-03
+  titulo: Cada chave tem só a permissão que o app precisa
+  porque: Se uma chave vaza, o estrago depende do que ela permite. Uma chave que só envia e-mail é bem menos perigosa que a chave mestra da conta.
+  nivel: basico
+  fontes:
+    - tipo: asvs
+      id: V13.3.2
+    - tipo: cwe
+      id: CWE-250
+  quando:
+    - pergunta: servicos_externos
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere, serviço por serviço, se a chave usada é restrita às funções que o app usa e se as chaves de teste e de produção são diferentes.
+  pedidoDeCorrecao: Para cada serviço externo, crie uma chave restrita só às funções que o app usa (por exemplo, uma chave do Stripe com permissões limitadas ou uma chave do Google Maps restrita ao domínio do app), separe as chaves de teste das de produção e use a service_role do Supabase só em funções do servidor que realmente precisam dela.
+  revisadoEm: 2026-12-06

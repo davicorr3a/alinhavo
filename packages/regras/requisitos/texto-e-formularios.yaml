@@ -1,0 +1,119 @@
+- id: TXT-01
+  titulo: O que uma pessoa escreve aparece como texto, nunca como código
+  porque: Um comentário com código escondido, se for mostrado como HTML, roda no navegador de quem lê e pode roubar a sessão dessa pessoa.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V3.2.2
+    - tipo: asvs
+      id: V1.2.1
+    - tipo: cwe
+      id: CWE-79
+  quando:
+    - pergunta: texto_visivel
+      em: [sim]
+  verificacao:
+    camada: codigo
+    como: Procura no código dangerouslySetInnerHTML, innerHTML, v-html e parecidos recebendo texto que veio do banco ou do usuário.
+  pedidoDeCorrecao: Mostre todo texto escrito por usuários (comentários, avaliações, nomes, mensagens) como texto puro, deixando o React ou o framework escapar o conteúdo. Remova dangerouslySetInnerHTML, innerHTML e parecidos onde o conteúdo vem de usuários. Escreva um teste que salva um comentário com <script> e confere que ele aparece como texto.
+  revisadoEm: 2026-12-06
+
+- id: TXT-02
+  titulo: Texto com formatação passa por uma limpeza antes de aparecer
+  porque: Editor com negrito, links e imagens, ou texto em Markdown, precisa virar HTML em algum momento. Sem limpeza, é por aí que o código escondido entra.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V1.3.1
+    - tipo: asvs
+      id: V1.3.5
+    - tipo: asvs
+      id: V1.2.2
+    - tipo: cwe
+      id: CWE-79
+  quando:
+    - pergunta: texto_visivel
+      em: [sim]
+  verificacao:
+    camada: codigo
+    como: Quando o app transforma texto de usuários em HTML (editor rico ou Markdown), confere se uma biblioteca de limpeza é usada antes de mostrar.
+  pedidoDeCorrecao: Se o app aceita texto com formatação (editor rico ou Markdown), passe o HTML gerado por uma biblioteca de limpeza conhecida, como DOMPurify, antes de mostrar, e aceite só links que comecem com https:// ou http://.
+  revisadoEm: 2026-12-06
+
+- id: TXT-03
+  titulo: Textos enviados têm tamanho máximo conferido no banco
+  porque: Sem limite, um único envio com milhões de caracteres trava a página de todo mundo que abre aquele comentário.
+  nivel: basico
+  fontes:
+    - tipo: asvs
+      id: V2.2.1
+    - tipo: cwe
+      id: CWE-770
+  quando:
+    - pergunta: texto_visivel
+      em: [sim]
+  verificacao:
+    camada: codigo
+    como: Confere nas migrações se as colunas de texto escritas por usuários têm limite de tamanho.
+  pedidoDeCorrecao: Defina um tamanho máximo para cada campo de texto escrito por usuários e confira esse limite no banco, com uma restrição (check) na coluna, além do aviso na tela.
+  revisadoEm: 2026-12-06
+
+- id: FORM-01
+  titulo: Quem não entrou só consegue enviar o formulário, nunca ler o que os outros enviaram
+  porque: Para o formulário aberto funcionar, o banco precisa aceitar envios de qualquer visitante. Se a mesma regra liberar leitura, todos os pedidos e contatos ficam abertos.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V8.2.2
+    - tipo: asvs
+      id: V8.3.1
+    - tipo: cwe
+      id: CWE-284
+  quando:
+    - pergunta: formulario_aberto
+      em: [sim]
+  verificacao:
+    camada: testes-de-acesso
+    como: Um teste em que um visitante sem login envia o formulário e consegue, e depois tenta ler, alterar e apagar os envios e não consegue.
+  pedidoDeCorrecao: Nas tabelas que recebem formulários abertos, crie para visitantes (papel anon) só a política de inserir. Leitura, alteração e exclusão ficam só para a equipe logada. Escreva um teste em que um visitante envia o formulário com sucesso e depois tenta ler os envios e falha.
+  revisadoEm: 2026-12-06
+
+- id: FORM-02
+  titulo: Formulários abertos têm limite de envios e proteção contra robôs
+  porque: Um robô consegue enviar milhares de formulários por minuto, lotando o banco, a caixa de e-mail e a cota do serviço de envio.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V2.4.1
+    - tipo: cwe
+      id: CWE-799
+  quando:
+    - pergunta: formulario_aberto
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere se o envio passa por uma verificação contra robôs ou por um limite de envios por endereço no servidor.
+  pedidoDeCorrecao: Proteja os formulários abertos com uma verificação contra robôs (como Cloudflare Turnstile ou hCaptcha) conferida no servidor, e limite o número de envios por endereço IP em um intervalo de tempo.
+  revisadoEm: 2026-12-06
+
+- id: FORM-03
+  titulo: Os dados enviados são conferidos no servidor
+  porque: A validação da tela é só conforto. Quem chama o banco direto manda o que quiser, inclusive campos que o formulário nem mostra.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V2.2.1
+    - tipo: asvs
+      id: V2.2.2
+    - tipo: cwe
+      id: CWE-20
+    - tipo: cwe
+      id: CWE-915
+  quando:
+    - pergunta: formulario_aberto
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere se as tabelas que recebem formulários limitam formato e tamanho dos campos e se visitantes só conseguem preencher os campos do formulário.
+  pedidoDeCorrecao: Confira no banco os dados de todo formulário aberto, com restrições de formato e tamanho nas colunas (check), e garanta que o visitante só consiga preencher os campos do formulário, nunca colunas como status, aprovado ou id de usuário.
+  revisadoEm: 2026-12-06

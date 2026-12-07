@@ -14,6 +14,8 @@ export interface Pergunta {
   ajuda?: string;
   porque: string;
   opcoes: Opcao[];
+  /** A pergunta só aparece quando todas estas condições valem. Ver `perguntaVisivel`. */
+  quando?: Condicao[];
 }
 
 export interface Fonte {

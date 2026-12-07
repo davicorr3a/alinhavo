@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { gerarRequisitos } from "../src/requisitos.js";
-import { type Base, NAO_SEI, type Requisito, type Respostas } from "../src/tipos.js";
+import { type Base, type Condicao, NAO_SEI, type Requisito, type Respostas } from "../src/tipos.js";
 
 /*
  * A propriedade central do motor: na dúvida, a pessoa nunca recebe menos
@@ -21,14 +21,29 @@ const arbBase: fc.Arbitrary<Base> = fc.integer({ min: 1, max: 6 }).chain((totalP
     quando: fc.array(arbCondicao, { maxLength: 3 }),
     nivel: fc.constantFrom("critico" as const, "importante" as const, "basico" as const),
   });
-  return fc.array(arbRequisito, { maxLength: 15 }).map(
-    (lista): Base => ({
+  // Cada pergunta pode depender só de perguntas anteriores, como na base real.
+  const arbRamificacao = fc.tuple(
+    ...idsPerguntas.map((_, i) =>
+      i === 0
+        ? fc.constant<Condicao[]>([])
+        : fc.array(
+            fc.record({
+              pergunta: fc.constantFrom(...idsPerguntas.slice(0, i)),
+              em: fc.subarray(OPCOES, { minLength: 1 }),
+            }),
+            { maxLength: 2 },
+          ),
+    ),
+  );
+  return fc.tuple(fc.array(arbRequisito, { maxLength: 15 }), arbRamificacao).map(
+    ([lista, ramificacao]): Base => ({
       versao: "propriedade",
-      perguntas: idsPerguntas.map((id) => ({
+      perguntas: idsPerguntas.map((id, i) => ({
         id,
         texto: id,
         porque: "",
         opcoes: OPCOES.map((o) => ({ id: o, texto: o })),
+        quando: ramificacao[i] ?? [],
       })),
       requisitos: lista.map(
         (r, i): Requisito => ({

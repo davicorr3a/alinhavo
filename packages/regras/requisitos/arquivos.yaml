@@ -1,0 +1,80 @@
+- id: ARQ-01
+  titulo: Os arquivos enviados têm regra de acesso, como as tabelas
+  porque: A pasta de arquivos do Supabase ou do Firebase tem regras próprias, separadas das tabelas. Uma pasta pública expõe documentos e fotos de todo mundo para quem souber ou adivinhar o endereço.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V8.2.2
+    - tipo: cwe
+      id: CWE-284
+    - tipo: plataforma
+      id: Supabase Storage, controle de acesso
+      url: https://supabase.com/docs/guides/storage/security/access-control
+  quando:
+    - pergunta: arquivos
+      em: [sim]
+  verificacao:
+    camada: testes-de-acesso
+    como: Um teste em que um usuário tenta baixar, trocar e apagar o arquivo de outro e não consegue.
+  pedidoDeCorrecao: Deixe privadas as pastas (buckets) de arquivos que não são públicos por natureza e crie políticas no banco para que cada pessoa só envie, baixe, troque e apague os próprios arquivos (por exemplo, numa pasta com o id dela). Para mostrar um arquivo privado, gere um link temporário. Escreva um teste em que um usuário tenta baixar o arquivo de outro e falha.
+  revisadoEm: 2026-12-06
+
+- id: ARQ-02
+  titulo: O tipo e o tamanho dos arquivos são limitados
+  porque: Sem limite, alguém envia um arquivo enorme que lota o armazenamento, ou uma "foto" que na verdade é uma página com código e roda no navegador de quem abre.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V5.2.1
+    - tipo: asvs
+      id: V5.2.2
+    - tipo: asvs
+      id: V1.3.4
+    - tipo: cwe
+      id: CWE-434
+    - tipo: cwe
+      id: CWE-770
+  quando:
+    - pergunta: arquivos
+      em: [sim]
+  verificacao:
+    camada: codigo
+    como: Confere na configuração das pastas de arquivos se há lista de tipos permitidos e tamanho máximo.
+  pedidoDeCorrecao: Configure em cada pasta de arquivos (bucket) a lista de tipos permitidos e o tamanho máximo (no Supabase, allowed_mime_types e file_size_limit). Aceite só os formatos que o app usa, recuse HTML e SVG enviados por usuários e não confie só na checagem do navegador.
+  revisadoEm: 2026-12-06
+
+- id: ARQ-03
+  titulo: O nome e o caminho do arquivo são criados pelo app
+  porque: Se o app usa o nome que veio do usuário, alguém pode enviar "foto.png" para o caminho de outra pessoa e trocar o arquivo dela, ou usar nomes que quebram o app.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V5.3.2
+    - tipo: cwe
+      id: CWE-73
+  quando:
+    - pergunta: arquivos
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere que o caminho do arquivo no envio é montado com o id do usuário e um nome gerado pelo app.
+  pedidoDeCorrecao: Monte o caminho de todo arquivo enviado como "<id do usuário>/<id aleatório>.<extensão permitida>", sem usar o nome original do arquivo no caminho. Se precisar mostrar o nome original, guarde-o numa coluna à parte, como texto.
+  revisadoEm: 2026-12-06
+
+- id: ARQ-04
+  titulo: Fotos enviadas perdem a localização antes de aparecer para outros
+  porque: Foto tirada no celular costuma guardar o lugar onde foi tirada. Publicar a foto de alguém pode revelar onde a pessoa mora.
+  nivel: basico
+  fontes:
+    - tipo: asvs
+      id: V14.2.8
+    - tipo: cwe
+      id: CWE-359
+  quando:
+    - pergunta: arquivos
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Envia uma foto com localização e confere se a versão publicada ainda tem esses dados.
+  pedidoDeCorrecao: Antes de publicar uma foto enviada por usuário, remova os metadados (EXIF), principalmente a localização. Pode ser no navegador, redesenhando a imagem num canvas antes do envio, ou numa função do servidor.
+  revisadoEm: 2026-12-06

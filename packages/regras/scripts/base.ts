@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Base, Pergunta, Requisito } from "@alinhavo/motor";
+import type { Base, Condicao, Pergunta, Requisito } from "@alinhavo/motor";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { parse } from "yaml";
 
-export const VERSAO = "2026.11";
+export const VERSAO = "2026.12";
 
 function lerYaml<T>(pasta: string): T[] {
   return readdirSync(pasta)
@@ -32,21 +32,32 @@ function conferirReferencias(base: Base): string[] {
   for (const id of repetidos(base.requisitos.map((r) => r.id)))
     erros.push(`Requisito repetido: ${id}`);
 
-  for (const requisito of base.requisitos) {
-    for (const condicao of requisito.quando ?? []) {
-      const pergunta = base.perguntas.find((p) => p.id === condicao.pergunta);
+  const conferirCondicoes = (dono: string, condicoes: Condicao[], perguntas: Pergunta[]) => {
+    for (const condicao of condicoes) {
+      const pergunta = perguntas.find((p) => p.id === condicao.pergunta);
       if (!pergunta) {
-        erros.push(`${requisito.id} depende da pergunta "${condicao.pergunta}", que não existe.`);
+        erros.push(`${dono} depende da pergunta "${condicao.pergunta}", que não existe.`);
         continue;
       }
       for (const opcao of condicao.em) {
         if (!pergunta.opcoes.some((o) => o.id === opcao)) {
-          erros.push(
-            `${requisito.id} usa a opção "${opcao}", que a pergunta "${pergunta.id}" não tem.`,
-          );
+          erros.push(`${dono} usa a opção "${opcao}", que a pergunta "${pergunta.id}" não tem.`);
         }
       }
     }
+  };
+
+  // Uma pergunta só pode depender de perguntas que vêm antes dela. Isso
+  // mantém a ordem da entrevista e impede ciclos.
+  base.perguntas.forEach((pergunta, i) => {
+    conferirCondicoes(
+      `A pergunta "${pergunta.id}"`,
+      pergunta.quando ?? [],
+      base.perguntas.slice(0, i),
+    );
+  });
+  for (const requisito of base.requisitos) {
+    conferirCondicoes(requisito.id, requisito.quando ?? [], base.perguntas);
   }
   return erros;
 }

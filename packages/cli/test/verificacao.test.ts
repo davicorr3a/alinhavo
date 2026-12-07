@@ -277,6 +277,20 @@ describe("verificarAcesso", () => {
     expect(erros[0]?.mensagem).toContain("WITH clause containing");
   });
 
+  it("num app sem dados com dono, confere só a Row Level Security", async () => {
+    const semProblema = await verificarAcesso(bancoFalso(["contatos|true|false"], {}), [], {
+      exigirDono: false,
+    });
+    expect(semProblema.problemas).toEqual([]);
+
+    const aberta = await verificarAcesso(bancoFalso(["contatos|false|false"], {}), [], {
+      exigirDono: false,
+    });
+    expect(aberta.problemas.map((p) => p.mensagem)).toEqual([
+      expect.stringContaining("contatos está com a Row Level Security desligada"),
+    ]);
+  });
+
   it("acusa projeto sem nenhum teste", async () => {
     const { problemas } = await verificarAcesso(bancoFalso(["agendamentos|true|true"], {}), []);
     expect(problemas.map((p) => p.mensagem)).toEqual([

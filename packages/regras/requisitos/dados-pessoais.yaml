@@ -1,0 +1,117 @@
+- id: LGPD-01
+  titulo: O app guarda só os dados pessoais que usa
+  porque: Dado que o app não usa não ajuda o negócio e vira problema num vazamento. A LGPD pede que o tratamento se limite ao necessário.
+  nivel: importante
+  fontes:
+    - tipo: lgpd
+      id: art. 6, III
+      url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+  quando:
+    - pergunta: dados_pessoais
+      em: [sim]
+  verificacao:
+    camada: divergencia
+    como: Compara as colunas das tabelas com o que o app mostra e usa, e aponta dados pessoais guardados sem uso, como CPF ou data de nascimento num app de agendamento.
+  pedidoDeCorrecao: Revise as tabelas e os formulários e tire todo dado pessoal que o app não usa para funcionar, como CPF, data de nascimento ou endereço quando não são necessários. Para cada dado que ficar, deixe claro no código para que ele serve.
+  revisadoEm: 2026-12-06
+
+- id: LGPD-02
+  titulo: O app explica quais dados guarda e para quê
+  porque: A pessoa tem direito de saber o que o app faz com os dados dela antes de entregá-los. Um aviso de privacidade curto e honesto resolve.
+  nivel: importante
+  fontes:
+    - tipo: lgpd
+      id: art. 9
+      url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+  quando:
+    - pergunta: dados_pessoais
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere que existe uma página de privacidade linkada no cadastro e nos formulários, dizendo quais dados são guardados, para quê, com quem são compartilhados e como pedir para apagar.
+  pedidoDeCorrecao: Crie uma página de privacidade em linguagem simples que diga quais dados pessoais o app guarda, para que usa cada um, com quais empresas compartilha (hospedagem, e-mail, pagamento), por quanto tempo guarda e como a pessoa pede para ver ou apagar os dados. Coloque o link dela no cadastro e em todo formulário que pede dados pessoais.
+  revisadoEm: 2026-12-06
+
+- id: LGPD-03
+  titulo: A pessoa consegue ver, corrigir e apagar os próprios dados
+  porque: São direitos garantidos pela LGPD. Se o app não tem como atender, o dono do negócio responde por isso.
+  nivel: importante
+  fontes:
+    - tipo: lgpd
+      id: art. 18
+      url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+  quando:
+    - pergunta: dados_pessoais
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere que a pessoa consegue ver e corrigir os próprios dados e pedir a exclusão da conta, pelo app ou por um contato indicado na página de privacidade.
+  pedidoDeCorrecao: Crie uma área onde a pessoa vê e corrige os próprios dados e pede a exclusão da conta. A exclusão tem que apagar ou anonimizar os dados pessoais dela no banco e nos arquivos, mantendo só o que a lei obriga a guardar.
+  revisadoEm: 2026-12-06
+
+- id: LGPD-04
+  titulo: Dados pessoais não vão para o endereço da página, para ferramentas de rastreamento nem para os registros
+  porque: E-mail ou telefone no endereço da página fica no histórico do navegador e nos relatórios de quem hospeda. Ferramentas de anúncio e de estatística levam os dados para fora sem a pessoa saber.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V14.2.1
+    - tipo: asvs
+      id: V14.2.3
+    - tipo: asvs
+      id: V16.2.5
+    - tipo: cwe
+      id: CWE-359
+    - tipo: cwe
+      id: CWE-532
+  quando:
+    - pergunta: dados_pessoais
+      em: [sim]
+  verificacao:
+    camada: codigo
+    como: Procura no código scripts de rastreamento e anúncios, dados pessoais montados no endereço das páginas e console.log com dados de usuários.
+  pedidoDeCorrecao: Tire dados pessoais (nome, e-mail, telefone, CPF) do endereço das páginas e dos parâmetros de busca, não envie esses dados para ferramentas de estatística ou de anúncio e remova os console.log e registros que imprimem dados de usuários.
+  revisadoEm: 2026-12-06
+
+- id: LGPD-05
+  titulo: Existe um plano para o caso de vazamento
+  porque: Num vazamento com risco para as pessoas, a ANPD e as pessoas afetadas precisam ser avisadas em 3 dias úteis. Sem plano, ninguém sabe nem por onde começar.
+  nivel: basico
+  fontes:
+    - tipo: lgpd
+      id: art. 48
+      url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+    - tipo: anpd
+      id: Resolução CD/ANPD nº 15/2024
+  quando:
+    - pergunta: dados_pessoais
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere que o dono do app sabe como trocar as chaves, como descobrir quais dados foram expostos e a quem avisar.
+  pedidoDeCorrecao: Escreva no README um roteiro curto para o caso de vazamento. Ele deve dizer como trocar todas as chaves e senhas do app, como descobrir quais tabelas e usuários foram afetados e como avisar a ANPD e as pessoas afetadas em até 3 dias úteis.
+  revisadoEm: 2026-12-06
+
+- id: LGPD-06
+  titulo: Dados sensíveis e de crianças têm cuidado extra
+  porque: Dado de saúde, religião, biometria ou de criança vazado causa dano maior e é tratado com mais rigor pela LGPD. Dados de crianças precisam da autorização de um dos pais.
+  nivel: critico
+  fontes:
+    - tipo: lgpd
+      id: art. 11
+      url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+    - tipo: lgpd
+      id: art. 14
+      url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+    - tipo: asvs
+      id: V14.2.3
+    - tipo: cwe
+      id: CWE-359
+  quando:
+    - pergunta: dados_sensiveis
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere quem consegue ver os dados sensíveis, se eles aparecem em e-mails, notificações ou registros, e se o consentimento específico (ou dos pais) é pedido.
+  pedidoDeCorrecao: Separe os dados sensíveis (saúde, religião, biometria, dados de crianças) numa tabela própria, que só quem precisa consegue ler, com políticas no banco. Não coloque esses dados em assunto ou corpo de e-mail, notificações, registros ou ferramentas de fora. Peça consentimento específico para eles e, se forem de criança ou adolescente, a autorização de um dos pais. Escreva um teste em que outro usuário tenta ler esses dados e falha.
+  revisadoEm: 2026-12-06

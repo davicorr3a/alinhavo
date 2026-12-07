@@ -56,8 +56,16 @@ programa
 
 type Situacao = "conferido" | "falhou" | "não conferido" | "a conferir";
 
+// O que a verificação de acesso confere hoje: o dono de cada registro (AC-01),
+// a regra aplicada no banco (AC-02) e a Row Level Security ligada em todas as
+// tabelas (AC-03). Os outros requisitos da camada de testes de acesso, como o
+// isolamento entre negócios, ainda não têm checagem e não podem sair como
+// conferidos junto com estes.
+const CONFERIDOS_PELO_ACESSO = new Set(["AC-01", "AC-02", "AC-03"]);
+
 async function conferirAcesso(
   raiz: string,
+  exigirDono: boolean,
 ): Promise<{ situacao: Situacao; problemas: Problema[]; motivo?: string }> {
   if (!ehProjetoSupabase(raiz)) {
     return {
@@ -75,6 +83,7 @@ async function conferirAcesso(
       );
     }
     const { problemas } = await verificarAcesso(banco, lerArquivosDeTeste(raiz), {
+      exigirDono,
       ...(migracoes && { preparo: migracoes.sql }),
     });
     return { situacao: problemas.length === 0 ? "conferido" : "falhou", problemas };
@@ -95,18 +104,20 @@ programa
   )
   .action(async (opcoes: { estrito?: boolean }) => {
     const requisitos = gerarRequisitos(base, lerRespostas());
-    const precisaAcesso = requisitos.some((r) => r.verificacao.camada === "testes-de-acesso");
-    const acesso = precisaAcesso ? await conferirAcesso(process.cwd()) : undefined;
+    const precisaAcesso = requisitos.some((r) => CONFERIDOS_PELO_ACESSO.has(r.id));
+    const exigirDono = requisitos.some((r) => r.id === "AC-01");
+    const acesso = precisaAcesso ? await conferirAcesso(process.cwd(), exigirDono) : undefined;
 
     const situacoes = requisitos.map((requisito): [Requisito, Situacao] => [
       requisito,
-      requisito.verificacao.camada === "testes-de-acesso" && acesso
-        ? acesso.situacao
-        : "a conferir",
+      CONFERIDOS_PELO_ACESSO.has(requisito.id) && acesso ? acesso.situacao : "a conferir",
     ]);
     const largura = Math.max(...situacoes.map(([, s]) => s.length)) + 2;
+    const larguraId = Math.max(...situacoes.map(([r]) => r.id.length));
     for (const [requisito, situacao] of situacoes) {
-      console.log(`${`[${situacao}]`.padEnd(largura + 1)} ${requisito.id}  ${requisito.titulo}`);
+      console.log(
+        `${`[${situacao}]`.padEnd(largura + 1)} ${requisito.id.padEnd(larguraId)}  ${requisito.titulo}`,
+      );
     }
 
     if (acesso?.motivo) {

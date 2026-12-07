@@ -1,7 +1,18 @@
 {
-  "versao": "2026.11",
+  "versao": "2026.12",
   "respostas": {
+    "publico": "clientes",
     "contas": "sim",
-    "dados_pessoais": "sim"
+    "forma_de_entrar": "senha",
+    "dados_de_cada_um": "nao",
+    "papeis": "nao",
+    "outros_negocios": "nao",
+    "dados_pessoais": "sim",
+    "dados_sensiveis": "nao",
+    "pagamento": "nao",
+    "arquivos": "nao",
+    "texto_visivel": "nao",
+    "formulario_aberto": "nao",
+    "servicos_externos": "nao"
   }
 }

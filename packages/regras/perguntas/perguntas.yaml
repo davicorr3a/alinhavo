@@ -1,9 +1,25 @@
-# Rascunho. As treze perguntas da entrevista entram aqui depois do teste com
-# cinco pessoas. "Não sei" não é listado: toda pergunta aceita essa resposta.
+# As perguntas da entrevista, na ordem em que aparecem. "Não sei" não é
+# listado: toda pergunta aceita essa resposta. Uma pergunta com "quando" só
+# aparece se a pergunta de que ela depende (sempre uma anterior) tiver uma das
+# respostas listadas, "Não sei" ou nenhuma resposta.
+
+- id: publico
+  texto: Quem vai usar o app, além de você?
+  ajuda: Pense em quem abre o app no dia a dia, não em quem só vê uma propaganda dele.
+  porque: Um app que só a equipe usa ainda fica na internet. Quem achar o endereço consegue abrir, então toda parte interna precisa exigir entrada.
+  opcoes:
+    - id: so_eu
+      texto: Só eu
+    - id: equipe
+      texto: Só pessoas da minha equipe
+    - id: clientes
+      texto: Clientes ou o público
+    - id: ambos
+      texto: Clientes e pessoas da equipe
 
 - id: contas
   texto: As pessoas vão criar uma conta e entrar no app?
-  ajuda: Vale qualquer forma de entrar, com senha, link no e-mail ou conta do Google.
+  ajuda: Vale qualquer forma de entrar, com senha, link no e-mail ou conta do Google. Se só uma parte das pessoas entra (por exemplo, a equipe), a resposta é sim.
   porque: Quando existe conta, cada pessoa só pode ver e mudar o que é dela, e isso precisa ser garantido no banco, não na tela.
   opcoes:
     - id: sim
@@ -13,10 +29,137 @@
       texto: Não, qualquer um usa sem entrar
       exemplo: Uma página com formulário de contato.
 
+- id: forma_de_entrar
+  texto: Como as pessoas entram?
+  ajuda: '"Link ou código" é quando a pessoa digita o e-mail e recebe um link para clicar, sem criar senha.'
+  porque: Cada forma de entrar tem um ponto fraco diferente. Senha precisa de limite de tentativas e de uma recuperação que não possa ser enganada; link precisa expirar e valer uma vez só.
+  quando:
+    - pergunta: contas
+      em: [sim]
+  opcoes:
+    - id: senha
+      texto: Com e-mail e senha que a pessoa cria
+    - id: social
+      texto: Com a conta do Google, Apple ou parecida
+    - id: link
+      texto: Recebem um link ou código no e-mail ou celular, sem senha
+    - id: varias
+      texto: Mais de uma dessas
+
+- id: dados_de_cada_um
+  texto: O que cada pessoa cadastra no app pode ser visto pelas outras pessoas que entram?
+  ajuda: Pense só no que as pessoas cadastram (pedidos, horários, mensagens, fotos). O que só o dono ou o gerente pode ver entra na próxima pergunta.
+  porque: É aqui que a maior parte dos apps feitos com IA vaza dados. Se cada um só vê o seu, essa regra tem que estar no banco.
+  quando:
+    - pergunta: contas
+      em: [sim]
+  opcoes:
+    - id: nao
+      texto: Não, cada pessoa só vê o que é dela
+    - id: parte
+      texto: Uma parte sim, outra não
+      exemplo: Avaliações aparecem para todos, pedidos não.
+    - id: sim
+      texto: Sim, todo mundo que entra vê tudo
+      exemplo: Uma planilha de estoque da equipe.
+
+- id: papeis
+  texto: Alguém tem mais poder que os outros no app, como dono, gerente ou professor?
+  ajuda: Mais poder é ver o que os outros não veem ou poder apagar, aprovar e mudar o que é dos outros.
+  porque: Se o app só esconde o botão do gerente, qualquer pessoa consegue fazer o que o gerente faz. O papel de cada um precisa ser conferido no servidor, e ninguém pode mudar o próprio papel.
+  quando:
+    - pergunta: contas
+      em: [sim]
+  opcoes:
+    - id: sim
+      texto: Sim
+    - id: nao
+      texto: Não, todos podem as mesmas coisas
+
+- id: outros_negocios
+  texto: Você vai oferecer o app para outros negócios usarem, cada um com os próprios clientes e dados?
+  ajuda: Por exemplo, um sistema de agendamento que várias barbearias assinam. Se o app é só do seu negócio, a resposta é não.
+  porque: Quando vários negócios usam o mesmo app, um nunca pode ver os dados do outro, e isso precisa de uma separação a mais no banco.
+  quando:
+    - pergunta: contas
+      em: [sim]
+  opcoes:
+    - id: sim
+      texto: Sim
+    - id: nao
+      texto: Não, o app é só do meu negócio
+
 - id: dados_pessoais
   texto: O app guarda dados que identificam alguém?
-  ajuda: Nome, telefone, e-mail, CPF, endereço, foto.
+  ajuda: Nome, telefone, e-mail, CPF, endereço, foto. Vale também para dados de funcionários, como o nome e o e-mail que eles usam para entrar.
   porque: Dado pessoal coloca o app dentro da LGPD, que exige medidas de segurança desde o projeto.
+  opcoes:
+    - id: sim
+      texto: Sim
+    - id: nao
+      texto: Não
+
+- id: dados_sensiveis
+  texto: Algum desses dados é sobre saúde, religião, origem racial, vida sexual, opinião política, digital ou rosto, ou é de criança ou adolescente?
+  ajuda: '"Motivo da consulta", "alergias" e "tipo sanguíneo" são dados de saúde.'
+  porque: A LGPD chama esses dados de sensíveis e exige mais cuidado com eles. Dados de crianças precisam da autorização de um dos pais.
+  quando:
+    - pergunta: dados_pessoais
+      em: [sim]
+  opcoes:
+    - id: sim
+      texto: Sim
+    - id: nao
+      texto: Não
+
+- id: pagamento
+  texto: O app recebe pagamento, mesmo que outra plataforma faça a cobrança?
+  ajuda: Conta também quando a pessoa paga na Hotmart, no Mercado Pago ou num link de Pix e o app libera alguma coisa depois.
+  porque: Se o preço ou a liberação dependem do que chega do navegador, alguém consegue pagar menos ou liberar sem pagar. O app também nunca deve guardar o número do cartão.
+  opcoes:
+    - id: nao
+      texto: Não, o pagamento não passa pelo app
+      exemplo: O cliente paga no balcão.
+    - id: plataforma
+      texto: Sim, por uma plataforma de pagamento ou de venda
+      exemplo: Mercado Pago, Stripe, Hotmart.
+    - id: guarda_dados
+      texto: Sim, e o app guarda dados de cartão ou de conta bancária
+
+- id: arquivos
+  texto: As pessoas enviam arquivos pelo app, como fotos, documentos ou vídeos?
+  ajuda: Conta também foto de perfil e foto em avaliação.
+  porque: Arquivos ficam numa pasta à parte do banco, que muitas vezes nasce aberta para qualquer pessoa. Também é preciso limitar tipo e tamanho.
+  opcoes:
+    - id: sim
+      texto: Sim
+    - id: nao
+      texto: Não
+
+- id: texto_visivel
+  texto: O que uma pessoa escreve aparece para outras?
+  ajuda: Comentários, avaliações, mensagens, perfil público. Vale também recado entre pessoas da equipe.
+  porque: Texto escrito por uma pessoa e mostrado para outra pode carregar código escondido, que roda no navegador de quem lê.
+  opcoes:
+    - id: sim
+      texto: Sim
+    - id: nao
+      texto: Não
+
+- id: formulario_aberto
+  texto: Tem alguma parte que qualquer pessoa usa sem entrar e que grava alguma coisa?
+  ajuda: Formulário de contato, inscrição, lista de espera, pedido de orçamento, compra sem conta.
+  porque: O que qualquer um pode enviar também pode ser enviado mil vezes por um robô, ou usado para gravar no banco o que não devia.
+  opcoes:
+    - id: sim
+      texto: Sim
+    - id: nao
+      texto: Não
+
+- id: servicos_externos
+  texto: O app vai mandar mensagens ou usar outra plataforma por trás?
+  ajuda: Mandar e-mail ou WhatsApp automático, mostrar mapa, hospedar vídeos, usar inteligência artificial, cobrar por uma plataforma. Não conta o seu WhatsApp pessoal usado à mão.
+  porque: Essas plataformas dão ao app uma chave secreta. Se ela ficar no código do navegador, qualquer pessoa pode copiar e usar no seu nome, e às vezes na sua conta.
   opcoes:
     - id: sim
       texto: Sim

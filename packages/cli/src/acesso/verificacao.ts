@@ -32,6 +32,12 @@ export interface OpcoesDeAcesso {
    * sem deixar nada no banco.
    */
   preparo?: string;
+  /**
+   * Se o app tem dados com dono (contas em que cada um vê o seu). Sem isso,
+   * como num app só com formulário aberto, não ter tabela com dono é o
+   * esperado, e a verificação confere só a Row Level Security. Padrão: true.
+   */
+  exigirDono?: boolean;
 }
 
 type Mutacao = "sem-rls" | "sem-politicas";
@@ -252,16 +258,18 @@ export async function verificarAcesso(
       "Garanta que toda tabela com dados de um usuário tenha uma coluna que referencia auth.users(id), como user_id uuid not null references auth.users(id), e políticas de Row Level Security que comparem essa coluna com auth.uid().",
   });
 
+  const exigirDono = opcoes.exigirDono ?? true;
+
   if (arquivos.length === 0) {
     const comDono = todas.filter((t) => t.dono);
-    problemas.push(
-      comDono.length === 0
-        ? semDono()
-        : {
-            mensagem: "Não existe nenhum teste do banco em supabase/tests.",
-            pedidoDeCorrecao: comDono.map((t) => pedidoDeTestes(t.nome)).join("\n\n"),
-          },
-    );
+    if (comDono.length > 0) {
+      problemas.push({
+        mensagem: "Não existe nenhum teste do banco em supabase/tests.",
+        pedidoDeCorrecao: comDono.map((t) => pedidoDeTestes(t.nome)).join("\n\n"),
+      });
+    } else if (exigirDono) {
+      problemas.push(semDono());
+    }
     return { tabelas: comDono.map(({ nome, rls }) => ({ nome, rls })), conferidas, problemas };
   }
 
@@ -306,7 +314,7 @@ export async function verificarAcesso(
   const tabelas: TabelaComDono[] = todas
     .filter((t) => t.dono || marcadasNosTestes.has(t.nome))
     .map(({ nome, rls }) => ({ nome, rls }));
-  if (tabelas.length === 0) problemas.push(semDono());
+  if (tabelas.length === 0 && exigirDono) problemas.push(semDono());
 
   for (const tabela of tabelas) {
     const marcadas = (caso: Caso) =>

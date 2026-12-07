@@ -12,11 +12,13 @@
   quando:
     - pergunta: contas
       em: [sim]
+    - pergunta: dados_de_cada_um
+      em: [nao, parte]
   verificacao:
     camada: testes-de-acesso
     como: Para cada tabela com dono, um teste em que a pessoa A tenta ler e alterar um registro da pessoa B e não consegue, e outro em que ela lê o próprio registro e consegue.
   pedidoDeCorrecao: Garanta que cada usuário só consiga ler, criar, alterar e apagar registros que pertencem a ele, com a regra aplicada no banco de dados e não só na interface. Depois escreva um teste que tenta acessar o registro de outro usuário e falha.
-  revisadoEm: 2026-11-27
+  revisadoEm: 2026-12-06
 
 - id: AC-02
   titulo: As permissões são checadas no servidor, não só na tela
@@ -32,6 +34,122 @@
       em: [sim]
   verificacao:
     camada: testes-de-acesso
-    como: Os mesmos testes da AC-01 rodam direto no banco, sem passar pela interface.
+    como: Os testes de acesso rodam direto no banco, sem passar pela interface.
   pedidoDeCorrecao: Revise todas as operações que leem ou gravam dados e garanta que a permissão seja conferida no servidor ou nas regras do banco. Nenhuma checagem de permissão pode depender só do código que roda no navegador.
-  revisadoEm: 2026-11-27
+  revisadoEm: 2026-12-06
+
+- id: AC-03
+  titulo: Toda tabela do banco tem regra de acesso ligada
+  porque: No Supabase e no Firebase, o navegador fala direto com o banco usando uma chave pública. Uma tabela sem regra de acesso pode ser lida e apagada por qualquer pessoa que abra o app, mesmo um app sem contas.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V8.3.1
+    - tipo: cwe
+      id: CWE-284
+    - tipo: plataforma
+      id: Supabase, Row Level Security
+      url: https://supabase.com/docs/guides/database/postgres/row-level-security
+  verificacao:
+    camada: testes-de-acesso
+    como: 'Lista as tabelas do banco e acusa as que estão sem Row Level Security. No Firebase, procura regras com "allow read, write: if true".'
+  pedidoDeCorrecao: Ligue a Row Level Security em todas as tabelas do schema public (no Firebase, troque toda regra "if true" por uma condição real) e crie políticas que liberem só o que cada tipo de visitante precisa. Uma tabela sem política nenhuma fica fechada, o que é melhor do que aberta.
+  revisadoEm: 2026-12-06
+
+- id: AC-04
+  titulo: Quem não entrou não lê nem grava os dados de quem tem conta
+  porque: A chave do banco que vai para o navegador é pública. Se as regras liberam leitura para qualquer visitante, quem nunca entrou no app consegue baixar os dados de todos.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V8.2.1
+    - tipo: cwe
+      id: CWE-862
+  quando:
+    - pergunta: contas
+      em: [sim]
+  verificacao:
+    camada: testes-de-acesso
+    como: Um teste que tenta ler e gravar em cada tabela com dono sem estar logado (papel anon) e não consegue.
+  pedidoDeCorrecao: Revise as políticas do banco e garanta que quem não fez login (papel anon no Supabase, request.auth nulo no Firebase) não consiga ler nem gravar dados de usuários. Libere para visitantes só o que precisa ser público, como a lista de serviços. Escreva um teste que tenta ler essas tabelas sem login e falha.
+  revisadoEm: 2026-12-06
+
+- id: AC-05
+  titulo: Os papéis são conferidos no servidor, e ninguém muda o próprio papel
+  porque: Se o papel de gerente fica numa coluna que o próprio usuário pode alterar, qualquer pessoa vira gerente mudando um valor. E se só a tela esconde as funções do gerente, qualquer um consegue chamá-las.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V8.2.1
+    - tipo: asvs
+      id: V8.2.3
+    - tipo: cwe
+      id: CWE-269
+    - tipo: cwe
+      id: CWE-915
+  quando:
+    - pergunta: papeis
+      em: [sim]
+  verificacao:
+    camada: testes-de-acesso
+    como: Um teste em que um usuário comum tenta usar uma função de gerente e tenta mudar o próprio papel, e as duas tentativas falham.
+  pedidoDeCorrecao: Guarde o papel de cada usuário (cliente, funcionário, gerente) num lugar que só o servidor ou um administrador consegue alterar, como uma tabela separada sem política de escrita para usuários comuns, e use esse papel nas políticas do banco para liberar as funções de gerente. Escreva um teste em que um usuário comum tenta mudar o próprio papel e tenta usar uma função de gerente, e as duas tentativas falham.
+  revisadoEm: 2026-12-06
+
+- id: AC-06
+  titulo: Um negócio nunca vê os dados de outro
+  porque: Quando várias empresas usam o mesmo app, basta uma política esquecer de olhar a empresa para os clientes de uma aparecerem para a outra.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V8.4.1
+    - tipo: cwe
+      id: CWE-639
+  quando:
+    - pergunta: outros_negocios
+      em: [sim]
+  verificacao:
+    camada: testes-de-acesso
+    como: Um teste em que um usuário da empresa A tenta ler e alterar dados da empresa B e não consegue.
+  pedidoDeCorrecao: Coloque em toda tabela com dados de clientes uma coluna que identifica a empresa dona do registro, e faça todas as políticas do banco conferirem que o usuário pertence a essa empresa. A empresa do usuário tem que vir de uma tabela que ele não consegue alterar. Escreva um teste em que um usuário de uma empresa tenta ler e alterar dados de outra e falha.
+  revisadoEm: 2026-12-06
+
+- id: AC-07
+  titulo: Ninguém de fora cria conta sozinho num app da equipe
+  porque: O Supabase e o Firebase vêm com o cadastro aberto. Num app só da equipe, qualquer pessoa que achar o endereço cria uma conta e passa a ver o que a equipe vê.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V8.2.1
+    - tipo: cwe
+      id: CWE-284
+  quando:
+    - pergunta: publico
+      em: [so_eu, equipe]
+    - pergunta: contas
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere na configuração de autenticação que o cadastro público está desligado e que as contas são criadas por convite.
+  pedidoDeCorrecao: Este app é só da equipe. Desligue o cadastro aberto na autenticação (no Supabase, "Allow new users to sign up" desligado e contas criadas por convite) e tire a tela de cadastro do app. Garanta também nas políticas do banco que só usuários cadastrados pela equipe tenham acesso.
+  revisadoEm: 2026-12-06
+
+- id: AC-08
+  titulo: Quem sai da equipe perde o acesso na hora
+  porque: Um funcionário que saiu continua com o app aberto no celular. Se a conta dele só some da tela de equipe, ele segue entrando.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V7.4.2
+    - tipo: cwe
+      id: CWE-1464
+  quando:
+    - pergunta: publico
+      em: [equipe, ambos]
+    - pergunta: contas
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere que existe um jeito de desativar a conta de um membro da equipe e que isso encerra as sessões abertas dele.
+  pedidoDeCorrecao: Crie uma forma de o gerente desativar a conta de alguém da equipe que, além de bloquear novos logins, encerre todas as sessões abertas dessa pessoa e corte o acesso dela nas políticas do banco.
+  revisadoEm: 2026-12-06

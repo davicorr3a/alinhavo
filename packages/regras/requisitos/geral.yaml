@@ -1,0 +1,46 @@
+- id: GER-01
+  titulo: As bibliotecas do app não têm falhas conhecidas
+  porque: Falhas conhecidas são as primeiras que robôs procuram. Em 2025, uma falha no Next.js permitia pular a checagem de login de vários apps só com um cabeçalho na requisição.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V15.2.1
+    - tipo: cwe
+      id: CWE-1395
+  verificacao:
+    camada: codigo
+    como: Confere as versões das dependências contra falhas publicadas, como o CVE-2025-29927 do Next.js.
+  pedidoDeCorrecao: Atualize as dependências que têm falhas de segurança conhecidas (rode npm audit e veja os avisos do GitHub) e, se usar Next.js, garanta uma versão sem o CVE-2025-29927. Não confie só no middleware para checar login; confira a permissão também nas rotas e no banco.
+  revisadoEm: 2026-12-06
+
+- id: GER-02
+  titulo: Mensagens de erro não mostram detalhes internos
+  porque: Erro com nome de tabela, consulta SQL ou caminho de arquivo ensina a quem quer atacar como o app funciona por dentro.
+  nivel: basico
+  fontes:
+    - tipo: asvs
+      id: V16.5.1
+    - tipo: cwe
+      id: CWE-209
+  verificacao:
+    camada: guiada
+    como: Provoca erros comuns (formulário inválido, registro inexistente) e confere se a tela mostra só uma mensagem genérica.
+  pedidoDeCorrecao: Mostre ao usuário mensagens de erro genéricas e compreensíveis ("não foi possível salvar, tente de novo") e registre o detalhe técnico só no servidor. Nunca repasse para a tela a mensagem crua do banco ou da plataforma.
+  revisadoEm: 2026-12-06
+
+- id: GER-03
+  titulo: O app só funciona com HTTPS
+  porque: Sem HTTPS, quem está na mesma rede, como o Wi-Fi de uma cafeteria, consegue ler senhas e dados no caminho.
+  nivel: basico
+  fontes:
+    - tipo: asvs
+      id: V12.2.1
+    - tipo: asvs
+      id: V3.4.1
+    - tipo: cwe
+      id: CWE-319
+  verificacao:
+    camada: guiada
+    como: Confere se o endereço do app redireciona de http para https e se a resposta tem o cabeçalho Strict-Transport-Security.
+  pedidoDeCorrecao: Garanta que o app só responda por HTTPS, redirecionando http para https, e envie o cabeçalho Strict-Transport-Security. Nas plataformas de hospedagem mais comuns isso é uma configuração; confira se está ligada no domínio próprio.
+  revisadoEm: 2026-12-06

@@ -1,0 +1,61 @@
+- id: PAG-01
+  titulo: O preço e o total são calculados no servidor
+  porque: Se o valor da compra sai do navegador, qualquer pessoa troca 199 por 1 antes de pagar. A IA costuma montar o carrinho inteiro no navegador.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V2.2.2
+    - tipo: cwe
+      id: CWE-602
+    - tipo: cwe
+      id: CWE-472
+  quando:
+    - pergunta: pagamento
+      em: [plataforma, guarda_dados]
+  verificacao:
+    camada: guiada
+    como: Confere que a cobrança é criada no servidor a partir dos ids dos produtos e das quantidades, com os preços lidos do banco, e não com valores enviados pelo navegador.
+  pedidoDeCorrecao: Crie a cobrança só no servidor (numa Edge Function ou rota de API). O navegador envia apenas os ids dos produtos e as quantidades; o servidor busca os preços no banco, calcula o total, aplica cupons e frete e só então chama a plataforma de pagamento. Escreva um teste que envia um preço alterado e confere que ele é ignorado.
+  revisadoEm: 2026-12-06
+
+- id: PAG-02
+  titulo: O pagamento só libera algo depois de confirmado pela plataforma
+  porque: Se o app libera o pedido ou o curso porque o navegador avisou que pagou, basta chamar esse aviso sem pagar. E um aviso falso ou repetido não pode liberar nada.
+  nivel: critico
+  fontes:
+    - tipo: asvs
+      id: V2.3.1
+    - tipo: cwe
+      id: CWE-345
+    - tipo: cwe
+      id: CWE-347
+  quando:
+    - pergunta: pagamento
+      em: [plataforma, guarda_dados]
+  verificacao:
+    camada: guiada
+    como: Confere que a liberação acontece só no aviso (webhook) da plataforma, com a assinatura conferida ou o pagamento consultado direto na plataforma, e que um aviso repetido não libera duas vezes.
+  pedidoDeCorrecao: Libere pedidos, acessos ou créditos só no servidor, ao receber o aviso (webhook) da plataforma de pagamento. Confira a assinatura do aviso com a chave secreta da plataforma ou consulte o pagamento direto na API dela, confira valor e status, e ignore avisos repetidos. A página de "pagamento concluído" no navegador só mostra o status, nunca libera nada. Escreva um teste que manda um aviso sem assinatura válida e confere que nada é liberado.
+  revisadoEm: 2026-12-06
+
+- id: PAG-03
+  titulo: O app nunca guarda número de cartão nem senha de banco
+  porque: Guardar cartão exige seguir o PCI DSS, uma norma que um app pequeno não tem como cumprir. A plataforma de pagamento existe para guardar isso no lugar do app.
+  nivel: critico
+  fontes:
+    - tipo: lgpd
+      id: art. 46
+      url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+    - tipo: cwe
+      id: CWE-312
+    - tipo: plataforma
+      id: PCI DSS
+      url: https://www.pcisecuritystandards.org/
+  quando:
+    - pergunta: pagamento
+      em: [plataforma, guarda_dados]
+  verificacao:
+    camada: codigo
+    como: Procura nas migrações e no código colunas e campos de número de cartão, CVV, validade e senha bancária.
+  pedidoDeCorrecao: Remova do banco e do código qualquer campo de número de cartão, CVV, validade ou senha bancária. Use o checkout ou o componente de pagamento da própria plataforma (Mercado Pago, Stripe, Pagar.me), que coleta os dados do cartão sem eles passarem pelo app, e guarde só o id da transação que a plataforma devolve.
+  revisadoEm: 2026-12-06

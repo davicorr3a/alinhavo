@@ -18,6 +18,17 @@ describe("base de regras", () => {
     }
   });
 
+  // Os ids foram conferidos no CSV oficial do ASVS 5.0.0. Aqui fica só o
+  // formato, para pegar erro de digitação e citação de versão antiga (V4.x.x
+  // do ASVS 4 tinha outro significado).
+  it("cita o ASVS no formato da versão 5.0.0", () => {
+    for (const requisito of base.requisitos) {
+      for (const fonte of requisito.fontes.filter((f) => f.tipo === "asvs")) {
+        expect(fonte.id, requisito.id).toMatch(/^V(1[0-7]|[1-9])\.\d+\.\d+$/);
+      }
+    }
+  });
+
   it("todo requisito cita ao menos uma fonte do ASVS ou da LGPD", () => {
     for (const requisito of base.requisitos) {
       const temFontePrincipal = requisito.fontes.some(

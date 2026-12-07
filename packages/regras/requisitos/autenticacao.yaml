@@ -1,0 +1,121 @@
+- id: AUT-01
+  titulo: Tentativas de entrar com senha errada têm limite
+  porque: Sem limite, um robô testa milhares de senhas por minuto, começando pelas que já vazaram de outros sites.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V6.3.1
+    - tipo: cwe
+      id: CWE-307
+  quando:
+    - pergunta: forma_de_entrar
+      em: [senha, varias]
+  verificacao:
+    camada: guiada
+    como: Confere que o login bloqueia ou atrasa depois de várias tentativas erradas, na configuração de autenticação ou numa função do servidor.
+  pedidoDeCorrecao: Limite as tentativas de login com senha errada por conta e por endereço IP, atrasando ou bloqueando por alguns minutos depois de algumas falhas. Use os limites de autenticação da plataforma (no Supabase, Auth > Rate Limits) em vez de contar tentativas no navegador.
+  revisadoEm: 2026-12-06
+
+- id: AUT-02
+  titulo: Senhas têm pelo menos 8 caracteres e não podem ser senhas vazadas
+  porque: Senha curta ou conhecida ("12345678", "senha123") cai em segundos. Exigir maiúscula e símbolo não ajuda tanto quanto exigir tamanho.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V6.2.1
+    - tipo: asvs
+      id: V6.2.4
+    - tipo: asvs
+      id: V6.2.5
+    - tipo: cwe
+      id: CWE-521
+  quando:
+    - pergunta: forma_de_entrar
+      em: [senha, varias]
+  verificacao:
+    camada: guiada
+    como: Confere o tamanho mínimo de senha na configuração de autenticação e se existe checagem contra senhas vazadas ou comuns.
+  pedidoDeCorrecao: Exija senhas com pelo menos 8 caracteres (o ideal é 15), aceite senhas longas de qualquer composição, sem obrigar maiúscula, número ou símbolo, e recuse senhas comuns ou vazadas (no Supabase, ative "Leaked password protection" se o plano permitir). Mostre na tela de cadastro o motivo quando a senha for recusada.
+  revisadoEm: 2026-12-06
+
+- id: AUT-03
+  titulo: Recuperar a senha não abre a conta de outra pessoa
+  porque: A recuperação de senha é a porta dos fundos do login. Link que não expira, pergunta secreta ou mensagem que diz "esse e-mail não existe" ajudam quem quer invadir.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V6.4.3
+    - tipo: asvs
+      id: V6.4.2
+    - tipo: cwe
+      id: CWE-640
+  quando:
+    - pergunta: forma_de_entrar
+      em: [senha, varias]
+  verificacao:
+    camada: guiada
+    como: Percorre a recuperação de senha conferindo que o link expira, vale uma vez só e que a resposta é a mesma para e-mail cadastrado ou não.
+  pedidoDeCorrecao: Faça a recuperação de senha só por link enviado ao e-mail cadastrado, com validade curta e uso único, sem pergunta secreta nem dica de senha. Mostre a mesma mensagem ("se o e-mail estiver cadastrado, você vai receber um link") exista a conta ou não.
+  revisadoEm: 2026-12-06
+
+- id: AUT-04
+  titulo: Link ou código de entrada expira rápido e vale uma vez só
+  porque: Quem entra por link no e-mail tem o e-mail como senha. Um link que vale por horas, ou mais de uma vez, pode ser usado por quem tiver acesso à caixa de entrada ou ao histórico.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V6.5.1
+    - tipo: asvs
+      id: V6.5.5
+    - tipo: asvs
+      id: V6.6.3
+    - tipo: cwe
+      id: CWE-294
+  quando:
+    - pergunta: forma_de_entrar
+      em: [link, varias]
+  verificacao:
+    camada: guiada
+    como: Confere na configuração de autenticação a validade do link ou código e o limite de pedidos e de tentativas.
+  pedidoDeCorrecao: Configure o link ou código de entrada para expirar em até 10 minutos e valer uma vez só (no Supabase, Auth > Email > OTP expiry), e limite quantos códigos podem ser pedidos e testados por e-mail em pouco tempo.
+  revisadoEm: 2026-12-06
+
+- id: AUT-05
+  titulo: Login com Google ou parecido identifica a pessoa pelo provedor, não só pelo e-mail
+  porque: Se o app junta contas só porque o e-mail é igual, alguém que cria uma conta em outro provedor com o e-mail de outra pessoa pode cair na conta dela.
+  nivel: importante
+  fontes:
+    - tipo: asvs
+      id: V6.8.1
+    - tipo: asvs
+      id: V10.5.2
+    - tipo: cwe
+      id: CWE-287
+  quando:
+    - pergunta: forma_de_entrar
+      em: [social, varias]
+  verificacao:
+    camada: guiada
+    como: Confere que o app usa o identificador do usuário que a plataforma de login devolve e que só junta contas com e-mail confirmado pelos dois lados.
+  pedidoDeCorrecao: Use sempre o id do usuário da autenticação (auth.uid() no Supabase, request.auth.uid no Firebase) para ligar os dados à pessoa, nunca o e-mail. Só permita juntar uma conta social a uma conta existente quando o e-mail estiver confirmado nas duas.
+  revisadoEm: 2026-12-06
+
+- id: AUT-06
+  titulo: Sair do app encerra a sessão de verdade
+  porque: Num celular emprestado ou num computador da loja, quem clicou em "sair" espera que o próximo a usar não entre na conta dele.
+  nivel: basico
+  fontes:
+    - tipo: asvs
+      id: V7.4.1
+    - tipo: asvs
+      id: V7.4.4
+    - tipo: cwe
+      id: CWE-1464
+  quando:
+    - pergunta: contas
+      em: [sim]
+  verificacao:
+    camada: guiada
+    como: Confere que toda tela logada tem o botão de sair e que, depois de sair, voltar no navegador não mostra dados da conta.
+  pedidoDeCorrecao: Coloque um botão de sair visível em todas as telas de quem está logado e faça ele encerrar a sessão no servidor (no Supabase, supabase.auth.signOut()) e limpar do navegador os dados da conta que estiverem guardados.
+  revisadoEm: 2026-12-06

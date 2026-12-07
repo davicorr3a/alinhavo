@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { gerarRequisitos, RespostaInvalida, validarRespostas } from "../src/requisitos.js";
+import {
+  gerarRequisitos,
+  perguntaVisivel,
+  RespostaInvalida,
+  validarRespostas,
+} from "../src/requisitos.js";
 import type { Base, Requisito } from "../src/tipos.js";
 
 function requisito(parcial: Partial<Requisito> & Pick<Requisito, "id">): Requisito {
@@ -76,6 +81,72 @@ describe("gerarRequisitos", () => {
     expect(gerarRequisitos(base, {})).toEqual(
       gerarRequisitos(base, { contas: "nao_sei", pagamento: "nao_sei" }),
     );
+  });
+});
+
+describe("ramificação", () => {
+  const comRamificacao: Base = {
+    versao: "teste",
+    perguntas: [
+      {
+        id: "contas",
+        texto: "As pessoas criam conta?",
+        porque: "",
+        opcoes: [
+          { id: "sim", texto: "Sim" },
+          { id: "nao", texto: "Não" },
+        ],
+      },
+      {
+        id: "forma",
+        texto: "Como entram?",
+        porque: "",
+        quando: [{ pergunta: "contas", em: ["sim"] }],
+        opcoes: [
+          { id: "senha", texto: "Senha" },
+          { id: "link", texto: "Link" },
+        ],
+      },
+      {
+        id: "recuperacao",
+        texto: "Recuperam a senha pelo e-mail?",
+        porque: "",
+        quando: [{ pergunta: "forma", em: ["senha"] }],
+        opcoes: [
+          { id: "sim", texto: "Sim" },
+          { id: "nao", texto: "Não" },
+        ],
+      },
+    ],
+    requisitos: [
+      requisito({ id: "SEN-01", quando: [{ pergunta: "forma", em: ["senha"] }] }),
+      requisito({ id: "REC-01", quando: [{ pergunta: "recuperacao", em: ["sim"] }] }),
+    ],
+  };
+
+  it("pergunta escondida não ativa requisito, mesmo sem resposta", () => {
+    expect(ids(gerarRequisitos(comRamificacao, { contas: "nao" }))).toEqual([]);
+  });
+
+  it("resposta guardada de uma pergunta que ficou escondida não conta", () => {
+    expect(
+      ids(gerarRequisitos(comRamificacao, { contas: "nao", forma: "senha", recuperacao: "sim" })),
+    ).toEqual([]);
+  });
+
+  it("esconde em cascata", () => {
+    expect(perguntaVisivel(comRamificacao, "recuperacao", { contas: "nao" })).toBe(false);
+    expect(perguntaVisivel(comRamificacao, "recuperacao", { contas: "sim", forma: "link" })).toBe(
+      false,
+    );
+  });
+
+  it("Não sei na pergunta de cima mostra a de baixo e ativa os requisitos", () => {
+    expect(perguntaVisivel(comRamificacao, "forma", { contas: "nao_sei" })).toBe(true);
+    expect(ids(gerarRequisitos(comRamificacao, { contas: "nao_sei" }))).toEqual([
+      "REC-01",
+      "SEN-01",
+    ]);
   });
 });
 
