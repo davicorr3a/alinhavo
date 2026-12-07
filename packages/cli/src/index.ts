@@ -19,6 +19,7 @@ import {
   type Problema,
   verificarAcesso,
 } from "./acesso/index.js";
+import { verificarCodigo } from "./codigo/index.js";
 
 const ARQUIVO_RESPOSTAS = "seguranca.json";
 
@@ -56,12 +57,20 @@ programa
 
 type Situacao = "conferido" | "falhou" | "não conferido" | "a conferir";
 
-// O que a verificação de acesso confere hoje: o dono de cada registro (AC-01),
-// a regra aplicada no banco (AC-02) e a Row Level Security ligada em todas as
-// tabelas (AC-03). Os outros requisitos da camada de testes de acesso, como o
-// isolamento entre negócios, ainda não têm checagem e não podem sair como
-// conferidos junto com estes.
-const CONFERIDOS_PELO_ACESSO = new Set(["AC-01", "AC-02", "AC-03"]);
+// Os requisitos que a verificação pode dar como conferidos, e qual parte dela
+// precisa rodar sem problema para isso. A de acesso confere o dono de cada
+// registro (AC-01), a regra aplicada no banco (AC-02) e a Row Level Security
+// em todas as tabelas (AC-03); a do código procura chaves secretas (SEG-01).
+// As checagens do código também reprovam requisitos que não estão aqui, como
+// o AC-03 pelas migrações e o GER-01 pela versão do Next.js, mas sozinhas não
+// bastam para dizê-los conferidos: uma tabela criada pelo painel não aparece
+// nas migrações, e o Next.js não é a única dependência do app.
+const CONFERIDO_POR: Record<string, "acesso" | "codigo"> = {
+  "AC-01": "acesso",
+  "AC-02": "acesso",
+  "AC-03": "acesso",
+  "SEG-01": "codigo",
+};
 
 async function conferirAcesso(
   raiz: string,
@@ -104,13 +113,24 @@ programa
   )
   .action(async (opcoes: { estrito?: boolean }) => {
     const requisitos = gerarRequisitos(base, lerRespostas());
-    const precisaAcesso = requisitos.some((r) => CONFERIDOS_PELO_ACESSO.has(r.id));
-    const exigirDono = requisitos.some((r) => r.id === "AC-01");
+    const ids = new Set(requisitos.map((r) => r.id));
+    const codigo = verificarCodigo(process.cwd()).filter((p) => ids.has(p.requisito));
+    const reprovadosNoCodigo = new Set(codigo.map((p) => p.requisito));
+
+    const precisaAcesso = requisitos.some((r) => CONFERIDO_POR[r.id] === "acesso");
+    const exigirDono = ids.has("AC-01");
     const acesso = precisaAcesso ? await conferirAcesso(process.cwd(), exigirDono) : undefined;
 
+    const situacaoDe = (id: string): Situacao => {
+      if (reprovadosNoCodigo.has(id)) return "falhou";
+      const origem = CONFERIDO_POR[id];
+      if (origem === "acesso" && acesso) return acesso.situacao;
+      if (origem === "codigo") return "conferido";
+      return "a conferir";
+    };
     const situacoes = requisitos.map((requisito): [Requisito, Situacao] => [
       requisito,
-      CONFERIDOS_PELO_ACESSO.has(requisito.id) && acesso ? acesso.situacao : "a conferir",
+      situacaoDe(requisito.id),
     ]);
     const largura = Math.max(...situacoes.map(([, s]) => s.length)) + 2;
     const larguraId = Math.max(...situacoes.map(([r]) => r.id.length));
@@ -118,6 +138,17 @@ programa
       console.log(
         `${`[${situacao}]`.padEnd(largura + 1)} ${requisito.id.padEnd(larguraId)}  ${requisito.titulo}`,
       );
+    }
+
+    if (codigo.length > 0) {
+      console.log(`\n${codigo.length} problema(s) no código:\n`);
+      codigo.forEach((problema, i) => {
+        const onde = problema.linha ? `${problema.arquivo}:${problema.linha}` : problema.arquivo;
+        console.log(`${i + 1}. [${problema.requisito}] ${onde}`);
+        console.log(`   ${problema.mensagem}`);
+        console.log(`   Pedido para colar na IA:\n   ${problema.pedidoDeCorrecao}\n`);
+      });
+      process.exitCode = 1;
     }
 
     if (acesso?.motivo) {
