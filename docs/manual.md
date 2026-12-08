@@ -79,6 +79,23 @@ O código é só as respostas codificadas. O comando grava o arquivo `seguranca.
 
 Os valores possíveis de cada resposta estão em [packages/regras/perguntas/perguntas.yaml](../packages/regras/perguntas/perguntas.yaml), e toda pergunta aceita `nao_sei`.
 
+No Cursor, no Claude Code e nos agentes que leem `AGENTS.md`, o mesmo comando grava as regras no arquivo que a ferramenta lê, sem precisar copiar do site:
+
+```console
+$ npx alinhavo init eyJ2IjoiMjAyNi4xMiIsInIiOnsicHVibGljbyI6ImNsaWVudGVzIiwi... --formato agents
+Respostas salvas em seguranca.json. Seu app tem 20 requisitos para cumprir.
+Regras acrescentadas ao fim do AGENTS.md, entre marcadores. O que já estava no arquivo ficou como estava.
+```
+
+| Formato | Arquivo |
+| --- | --- |
+| `agents` | `AGENTS.md` |
+| `claude` | `CLAUDE.md` |
+| `cursor` | `.cursor/rules/alinhavo.mdc` |
+| `skill` | `.claude/skills/regras-de-seguranca/SKILL.md` |
+
+No `AGENTS.md` e no `CLAUDE.md`, que costumam ter outras instruções do projeto, as regras ficam entre os comentários `<!-- alinhavo:inicio ... -->` e `<!-- alinhavo:fim -->`. Rodar o comando de novo, com respostas novas, troca só esse trecho. Os arquivos do Cursor e da skill são só das regras e são substituídos inteiros, a menos que já exista um arquivo com o mesmo nome escrito por outra pessoa: aí o comando para sem mexer em nada.
+
 ## Conferir no terminal
 
 Na pasta do projeto:

@@ -4,6 +4,9 @@ import { createRequire } from "node:module";
 import {
   type Base,
   decodificarRespostas,
+  FORMATOS,
+  type Formato,
+  gerarEntrega,
   gerarRequisitos,
   type Requisito,
   type Respostas,
@@ -20,8 +23,20 @@ import {
   verificarAcesso,
 } from "./acesso/index.js";
 import { verificarCodigo } from "./codigo/index.js";
+import { gravarEntrega, type Resultado } from "./entrega.js";
 
 const ARQUIVO_RESPOSTAS = "seguranca.json";
+
+const FORMATOS_COM_ARQUIVO = (Object.keys(FORMATOS) as Formato[]).filter(
+  (formato) => "arquivo" in FORMATOS[formato],
+);
+
+const MENSAGEM_DA_ENTREGA: Record<Resultado, (arquivo: string) => string> = {
+  criado: (arquivo) => `Regras gravadas em ${arquivo}.`,
+  acrescentado: (arquivo) =>
+    `Regras acrescentadas ao fim do ${arquivo}, entre marcadores. O que já estava no arquivo ficou como estava.`,
+  atualizado: (arquivo) => `Regras atualizadas em ${arquivo}.`,
+};
 
 const require = createRequire(import.meta.url);
 const base = require("@alinhavo/regras/base.json") as Base;
@@ -45,14 +60,29 @@ programa
   .command("init")
   .description("Salva no projeto as respostas da entrevista feita no site.")
   .argument("<codigo>", "o código que o site mostra no fim da entrevista")
-  .action((codigo: string) => {
+  .option(
+    "--formato <formato>",
+    `grava também as regras no arquivo que a ferramenta de IA lê (${FORMATOS_COM_ARQUIVO.join(", ")})`,
+  )
+  .action((codigo: string, opcoes: { formato?: string }) => {
+    const { formato } = opcoes;
+    if (formato !== undefined && !Object.hasOwn(FORMATOS, formato)) {
+      throw new Error(
+        `Não conheço o formato "${formato}". Use um destes: ${FORMATOS_COM_ARQUIVO.join(", ")}.`,
+      );
+    }
     const { versao, respostas } = decodificarRespostas(codigo);
     validarRespostas(base, respostas);
+    // As regras vão primeiro: se o arquivo delas não puder ser gravado, nada muda no projeto.
+    const gravada = formato
+      ? gravarEntrega(process.cwd(), gerarEntrega(base, respostas, formato as Formato))
+      : undefined;
     writeFileSync(ARQUIVO_RESPOSTAS, `${JSON.stringify({ versao, respostas }, null, 2)}\n`);
     const total = gerarRequisitos(base, respostas).length;
     console.log(
       `Respostas salvas em ${ARQUIVO_RESPOSTAS}. Seu app tem ${total} requisitos para cumprir.`,
     );
+    if (gravada) console.log(MENSAGEM_DA_ENTREGA[gravada.resultado](gravada.arquivo));
   });
 
 type Situacao = "conferido" | "falhou" | "não conferido" | "a conferir";
