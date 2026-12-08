@@ -59,7 +59,14 @@ function comPonto(texto: string): string {
   return /[.?!:]$/.test(texto) ? texto : `${texto}.`;
 }
 
-function perfil(base: Base, respostas: Respostas): string {
+/**
+ * As perguntas que a pessoa viu, com o texto da resposta. As escondidas pela
+ * ramificação ficam de fora, porque não se aplicam.
+ */
+export function descreverRespostas(
+  base: Base,
+  respostas: Respostas,
+): { pergunta: string; resposta: string }[] {
   return base.perguntas
     .filter((p) => perguntaVisivel(base, p.id, respostas))
     .map((p) => {
@@ -70,8 +77,13 @@ function perfil(base: Base, respostas: Respostas): string {
           : resposta === NAO_SEI
             ? "Não sei"
             : (p.opcoes.find((o) => o.id === resposta)?.texto ?? resposta);
-      return `- ${p.texto} ${comPonto(texto)}`;
-    })
+      return { pergunta: p.texto, resposta: comPonto(texto) };
+    });
+}
+
+function perfil(base: Base, respostas: Respostas): string {
+  return descreverRespostas(base, respostas)
+    .map(({ pergunta, resposta }) => `- ${pergunta} ${resposta}`)
     .join("\n");
 }
 

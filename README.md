@@ -14,7 +14,7 @@ O Alinhavo não diz que um app está seguro. Ele confere um conjunto de requisit
 
 ## Estado do projeto
 
-Em desenvolvimento. A base de regras tem as 13 perguntas da entrevista e 39 requisitos, com as fontes conferidas no ASVS 5.0 e na lista da CWE. A verificação já roda pelo terminal e pela GitHub Action: lê o código atrás de chaves expostas, tabelas sem Row Level Security e regras abertas do Firebase, e roda os testes de acesso do banco em projetos Supabase. Ela foi testada com apps reais gerados pelo Lovable e pelo Bolt. O site da entrevista ainda está sendo construído. A primeira versão pública vai cobrir projetos em Next.js com Supabase e em Next.js ou React com Firebase.
+Em desenvolvimento. A base de regras tem as 13 perguntas da entrevista e 39 requisitos, com as fontes conferidas no ASVS 5.0 e na lista da CWE. A verificação já roda pelo terminal e pela GitHub Action: lê o código atrás de chaves expostas, tabelas sem Row Level Security e regras abertas do Firebase, e roda os testes de acesso do banco em projetos Supabase. O resultado pode ser gravado no `SEGURANCA.md`, com o que foi conferido, o que falhou e o que falta conferir. Ela foi testada com apps reais gerados pelo Lovable e pelo Bolt. O site da entrevista ainda está sendo construído. A primeira versão pública vai cobrir projetos em Next.js com Supabase e em Next.js ou React com Firebase.
 
 O caminho inteiro, da entrevista à verificação, está no [manual de uso](docs/manual.md).
 

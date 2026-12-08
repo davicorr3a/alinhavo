@@ -8,22 +8,13 @@ import {
   type Formato,
   gerarEntrega,
   gerarRequisitos,
-  type Requisito,
   type Respostas,
   validarRespostas,
 } from "@alinhavo/motor";
 import { Command } from "commander";
-import {
-  BancoIndisponivel,
-  bancoDoSupabaseLocal,
-  ehProjetoSupabase,
-  lerArquivosDeTeste,
-  lerMigracoesForaDoSupabase,
-  type Problema,
-  verificarAcesso,
-} from "./acesso/index.js";
-import { verificarCodigo } from "./codigo/index.js";
+import { conferirProjeto } from "./conferencia.js";
 import { gravarEntrega, type Resultado } from "./entrega.js";
+import { ARQUIVO_RELATORIO, contarSituacoes, gerarRelatorio } from "./relatorio.js";
 
 const ARQUIVO_RESPOSTAS = "seguranca.json";
 
@@ -85,55 +76,6 @@ programa
     if (gravada) console.log(MENSAGEM_DA_ENTREGA[gravada.resultado](gravada.arquivo));
   });
 
-type Situacao = "conferido" | "falhou" | "não conferido" | "a conferir";
-
-// Os requisitos que a verificação pode dar como conferidos, e qual parte dela
-// precisa rodar sem problema para isso. A de acesso confere o dono de cada
-// registro (AC-01), a regra aplicada no banco (AC-02) e a Row Level Security
-// em todas as tabelas (AC-03); a do código procura chaves secretas (SEG-01).
-// As checagens do código também reprovam requisitos que não estão aqui, como
-// o AC-03 pelas migrações e o GER-01 pela versão do Next.js, mas sozinhas não
-// bastam para dizê-los conferidos: uma tabela criada pelo painel não aparece
-// nas migrações, e o Next.js não é a única dependência do app.
-const CONFERIDO_POR: Record<string, "acesso" | "codigo"> = {
-  "AC-01": "acesso",
-  "AC-02": "acesso",
-  "AC-03": "acesso",
-  "SEG-01": "codigo",
-};
-
-async function conferirAcesso(
-  raiz: string,
-  exigirDono: boolean,
-): Promise<{ situacao: Situacao; problemas: Problema[]; motivo?: string }> {
-  if (!ehProjetoSupabase(raiz)) {
-    return {
-      situacao: "não conferido",
-      problemas: [],
-      motivo: "Por enquanto os testes de acesso só são conferidos em projetos Supabase.",
-    };
-  }
-  try {
-    const banco = await bancoDoSupabaseLocal(raiz);
-    const migracoes = lerMigracoesForaDoSupabase(raiz);
-    if (migracoes) {
-      console.log(
-        `As migrações estão em ${migracoes.pasta}. Vou aplicá-las numa transação desfeita a cada rodada, então o banco local precisa estar vazio.\n`,
-      );
-    }
-    const { problemas } = await verificarAcesso(banco, lerArquivosDeTeste(raiz), {
-      exigirDono,
-      ...(migracoes && { preparo: migracoes.sql }),
-    });
-    return { situacao: problemas.length === 0 ? "conferido" : "falhou", problemas };
-  } catch (erro) {
-    if (erro instanceof BancoIndisponivel) {
-      return { situacao: "não conferido", problemas: [], motivo: erro.message };
-    }
-    throw erro;
-  }
-}
-
 programa
   .command("verificar")
   .description("Confere o projeto contra os requisitos que valem para ele.")
@@ -142,37 +84,20 @@ programa
     "falha também quando uma verificação não pôde rodar, como os testes de acesso com o banco parado",
   )
   .action(async (opcoes: { estrito?: boolean }) => {
-    const requisitos = gerarRequisitos(base, lerRespostas());
-    const ids = new Set(requisitos.map((r) => r.id));
-    const codigo = verificarCodigo(process.cwd()).filter((p) => ids.has(p.requisito));
-    const reprovadosNoCodigo = new Set(codigo.map((p) => p.requisito));
+    const { situacoes, problemasNoCodigo, problemasDeAcesso, acessoNaoConferido } =
+      await conferirProjeto(process.cwd(), base, lerRespostas());
 
-    const precisaAcesso = requisitos.some((r) => CONFERIDO_POR[r.id] === "acesso");
-    const exigirDono = ids.has("AC-01");
-    const acesso = precisaAcesso ? await conferirAcesso(process.cwd(), exigirDono) : undefined;
-
-    const situacaoDe = (id: string): Situacao => {
-      if (reprovadosNoCodigo.has(id)) return "falhou";
-      const origem = CONFERIDO_POR[id];
-      if (origem === "acesso" && acesso) return acesso.situacao;
-      if (origem === "codigo") return "conferido";
-      return "a conferir";
-    };
-    const situacoes = requisitos.map((requisito): [Requisito, Situacao] => [
-      requisito,
-      situacaoDe(requisito.id),
-    ]);
-    const largura = Math.max(...situacoes.map(([, s]) => s.length)) + 2;
-    const larguraId = Math.max(...situacoes.map(([r]) => r.id.length));
-    for (const [requisito, situacao] of situacoes) {
+    const largura = Math.max(...situacoes.map(({ situacao }) => situacao.length)) + 2;
+    const larguraId = Math.max(...situacoes.map(({ requisito }) => requisito.id.length));
+    for (const { requisito, situacao } of situacoes) {
       console.log(
         `${`[${situacao}]`.padEnd(largura + 1)} ${requisito.id.padEnd(larguraId)}  ${requisito.titulo}`,
       );
     }
 
-    if (codigo.length > 0) {
-      console.log(`\n${codigo.length} problema(s) no código:\n`);
-      codigo.forEach((problema, i) => {
+    if (problemasNoCodigo.length > 0) {
+      console.log(`\n${problemasNoCodigo.length} problema(s) no código:\n`);
+      problemasNoCodigo.forEach((problema, i) => {
         const onde = problema.linha ? `${problema.arquivo}:${problema.linha}` : problema.arquivo;
         console.log(`${i + 1}. [${problema.requisito}] ${onde}`);
         console.log(`   ${problema.mensagem}`);
@@ -181,23 +106,22 @@ programa
       process.exitCode = 1;
     }
 
-    if (acesso?.motivo) {
-      console.log(`\nTestes de acesso não conferidos: ${acesso.motivo}`);
+    if (acessoNaoConferido) {
+      console.log(`\nTestes de acesso não conferidos: ${acessoNaoConferido}`);
       // No CI, banco que não subiu não pode virar um check verde.
       if (opcoes.estrito) process.exitCode = 1;
     }
 
-    const problemas = acesso?.problemas ?? [];
-    if (problemas.length > 0) {
-      console.log(`\n${problemas.length} problema(s) nos testes de acesso:\n`);
-      problemas.forEach((problema, i) => {
+    if (problemasDeAcesso.length > 0) {
+      console.log(`\n${problemasDeAcesso.length} problema(s) nos testes de acesso:\n`);
+      problemasDeAcesso.forEach((problema, i) => {
         console.log(`${i + 1}. ${problema.mensagem}`);
         console.log(`   Pedido para colar na IA:\n   ${problema.pedidoDeCorrecao}\n`);
       });
       process.exitCode = 1;
     }
 
-    const restantes = situacoes.filter(([, s]) => s === "a conferir").length;
+    const restantes = situacoes.filter(({ situacao }) => situacao === "a conferir").length;
     if (restantes > 0) {
       console.log(
         `\n${restantes} requisito(s) ainda sem verificação automática. Ela está em construção.`,
@@ -207,10 +131,15 @@ programa
 
 programa
   .command("relatorio")
-  .description("Gera o SEGURANCA.md com os requisitos e o resultado da última verificação.")
-  .action(() => {
-    console.error("O relatório ainda não foi implementado.");
-    process.exit(1);
+  .description(`Roda a verificação e grava o ${ARQUIVO_RELATORIO} com o resultado.`)
+  .action(async () => {
+    const respostas = lerRespostas();
+    const conferencia = await conferirProjeto(process.cwd(), base, respostas);
+    writeFileSync(ARQUIVO_RELATORIO, gerarRelatorio(base, respostas, conferencia, new Date()));
+    const contagem = contarSituacoes(conferencia);
+    console.log(
+      `Relatório gravado em ${ARQUIVO_RELATORIO}. Conferidos: ${contagem.conferido}. Falharam: ${contagem.falhou}. Não conferidos: ${contagem["não conferido"]}. A conferir: ${contagem["a conferir"]}.`,
+    );
   });
 
 // Quem usa o comando não precisa ver pilha de erro, só o que deu errado.

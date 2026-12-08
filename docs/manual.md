@@ -150,6 +150,19 @@ select is_empty(
 
 A verificação não confia só no teste passar. Ela roda os testes mais duas vezes, uma com a Row Level Security da tabela desligada e outra sem as políticas, e confere que os testes que dizem bloquear passam a falhar. Assim um teste vazio, escrito só para passar, é pego. Os detalhes estão no [exemplo de agendamento](../exemplos/agendamento-supabase/README.md).
 
+## O relatório
+
+Para ter o resultado num arquivo, rode na pasta do projeto:
+
+```console
+$ npx alinhavo relatorio
+Relatório gravado em SEGURANCA.md. Conferidos: 2. Falharam: 1. Não conferidos: 1. A conferir: 16.
+```
+
+O comando roda a mesma verificação e grava o `SEGURANCA.md`. Ele tem a data da verificação e a versão da base de regras, a contagem por situação, a tabela com todos os requisitos do app, o que falhou com o arquivo, a linha e o pedido de correção, o que falta conferir com o jeito de conferir cada regra à mão e as respostas da entrevista. Como o `verificar`, ele nunca diz que o app está seguro.
+
+Diferente do `verificar`, o `relatorio` termina sem erro mesmo quando alguma regra falha, porque o trabalho dele é registrar. Para travar um deploy, use o `verificar`. Antes de versionar o relatório num repositório público, lembre que ele mostra o que falhou e onde.
+
 ## Conferir no GitHub
 
 A GitHub Action roda a mesma verificação a cada mudança no repositório. Ela sobe o banco do Supabase no próprio GitHub, então os testes de acesso também rodam lá, e o commit ganha um check vermelho quando alguma regra falha. Crie o arquivo `.github/workflows/alinhavo.yml` no seu projeto:
