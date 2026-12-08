@@ -1,0 +1,6 @@
+---
+name: regras-de-seguranca
+description: Regras de segurança deste app, definidas com o Alinhavo. Use sempre que for criar ou mudar telas, tabelas, regras de acesso do banco, login, formulários, envio de arquivos, pagamentos ou chaves de serviços.
+---
+
+{{corpo}}

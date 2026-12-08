@@ -1,0 +1,120 @@
+import { codificarRespostas } from "./codificacao.js";
+import { gerarRequisitos, perguntaVisivel } from "./requisitos.js";
+import { type Base, NAO_SEI, type Nivel, type Requisito, type Respostas } from "./tipos.js";
+
+/**
+ * Onde cada ferramenta lê as regras. Lovable e Bolt recebem o texto colado nas
+ * configurações do projeto; as outras leem um arquivo e têm terminal, então o
+ * texto também diz como rodar a verificação.
+ */
+export const FORMATOS = {
+  lovable: { nome: "Lovable", terminal: false },
+  bolt: { nome: "Bolt", terminal: false },
+  agents: { nome: "AGENTS.md", arquivo: "AGENTS.md", terminal: true },
+  claude: { nome: "Claude Code", arquivo: "CLAUDE.md", terminal: true },
+  cursor: { nome: "Cursor", arquivo: ".cursor/rules/alinhavo.mdc", terminal: true },
+  skill: {
+    nome: "Skill",
+    arquivo: ".claude/skills/regras-de-seguranca/SKILL.md",
+    terminal: true,
+  },
+} as const satisfies Record<string, { nome: string; arquivo?: string; terminal: boolean }>;
+
+export type Formato = keyof typeof FORMATOS;
+
+export interface Entrega {
+  formato: Formato;
+  /** O caminho do arquivo no projeto. Sem ele, o texto é colado na ferramenta. */
+  arquivo?: string;
+  texto: string;
+}
+
+const TITULOS: Record<Nivel, string> = {
+  critico: "Regras críticas",
+  importante: "Regras importantes",
+  basico: "Regras básicas",
+};
+
+/**
+ * Preenche um modelo. `{{nome}}` vira o valor; `{{#nome}}...{{/nome}}` fica só
+ * quando o valor é verdadeiro. Um nome que não existe é erro, para um modelo
+ * com erro de digitação não sair com um buraco no meio.
+ */
+export function preencherModelo(modelo: string, valores: Record<string, string | boolean>): string {
+  const comBlocos = modelo.replace(
+    /\{\{#(\w+)\}\}\r?\n?([\s\S]*?)\{\{\/\1\}\}\r?\n?/g,
+    (_, nome: string, conteudo: string) => {
+      if (!(nome in valores)) throw new Error(`O modelo usa o bloco "${nome}", que não existe.`);
+      return valores[nome] ? conteudo : "";
+    },
+  );
+  return comBlocos.replace(/\{\{(\w+)\}\}/g, (_, nome: string) => {
+    const valor = valores[nome];
+    if (typeof valor !== "string") throw new Error(`O modelo usa "{{${nome}}}", que não existe.`);
+    return valor;
+  });
+}
+
+function comPonto(texto: string): string {
+  return /[.?!:]$/.test(texto) ? texto : `${texto}.`;
+}
+
+function perfil(base: Base, respostas: Respostas): string {
+  return base.perguntas
+    .filter((p) => perguntaVisivel(base, p.id, respostas))
+    .map((p) => {
+      const resposta = respostas[p.id];
+      const texto =
+        resposta === undefined
+          ? "Sem resposta"
+          : resposta === NAO_SEI
+            ? "Não sei"
+            : (p.opcoes.find((o) => o.id === resposta)?.texto ?? resposta);
+      return `- ${p.texto} ${comPonto(texto)}`;
+    })
+    .join("\n");
+}
+
+function listaDeRegras(requisitos: Requisito[]): string {
+  return (Object.keys(TITULOS) as Nivel[])
+    .map((nivel) => {
+      const doNivel = requisitos.filter((r) => r.nivel === nivel);
+      if (doNivel.length === 0) return "";
+      const itens = doNivel.map((r) => `### ${r.id}. ${r.titulo}\n\n${r.pedidoDeCorrecao}`);
+      return `## ${TITULOS[nivel]}\n\n${itens.join("\n\n")}\n`;
+    })
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** O texto que a ferramenta de IA recebe, no formato que ela lê. */
+export function gerarEntrega(base: Base, respostas: Respostas, formato: Formato): Entrega {
+  const corpo = base.modelos?.corpo;
+  const envoltorio = base.modelos?.[formato];
+  if (corpo === undefined || envoltorio === undefined) {
+    throw new Error(`A base não tem o modelo de entrega "${formato}".`);
+  }
+  const requisitos = gerarRequisitos(base, respostas);
+  const destino = FORMATOS[formato];
+  const valores = {
+    perfil: perfil(base, respostas),
+    regras: listaDeRegras(requisitos),
+    // A seção de testes só faz sentido quando alguma regra de acesso depende
+    // das respostas (contas, papéis, formulário aberto). A Row Level Security
+    // ligada vale para todo app e não pede teste escrito pela IA.
+    testes_de_acesso: requisitos.some(
+      (r) => r.verificacao.camada === "testes-de-acesso" && (r.quando?.length ?? 0) > 0,
+    ),
+    terminal: destino.terminal,
+    codigo: codificarRespostas(base.versao, respostas),
+  };
+  const texto = preencherModelo(envoltorio, { corpo: preencherModelo(corpo, valores) })
+    .replace(/\r\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trimEnd();
+  return {
+    formato,
+    ...("arquivo" in destino && { arquivo: destino.arquivo }),
+    texto: `${texto}\n`,
+  };
+}

@@ -62,11 +62,25 @@ function conferirReferencias(base: Base): string[] {
   return erros;
 }
 
+/** "agents.md.modelo" vira o modelo "agents". */
+function lerModelos(pasta: string): Record<string, string> {
+  return Object.fromEntries(
+    readdirSync(pasta)
+      .filter((arquivo) => arquivo.endsWith(".modelo"))
+      .sort()
+      .map((arquivo) => [
+        arquivo.slice(0, arquivo.indexOf(".")),
+        readFileSync(join(pasta, arquivo), "utf8").replace(/\r\n/g, "\n"),
+      ]),
+  );
+}
+
 export function carregarBase(raiz: string): Base {
   const base: Base = {
     versao: VERSAO,
     perguntas: lerYaml<Pergunta>(join(raiz, "perguntas")),
     requisitos: lerYaml<Requisito>(join(raiz, "requisitos")),
+    modelos: lerModelos(join(raiz, "modelos")),
   };
 
   const esquema: unknown = JSON.parse(

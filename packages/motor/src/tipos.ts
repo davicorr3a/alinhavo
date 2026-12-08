@@ -54,6 +54,8 @@ export interface Base {
   versao: string;
   perguntas: Pergunta[];
   requisitos: Requisito[];
+  /** Os modelos de entrega, por nome: "corpo" e um por formato. Ver `gerarEntrega`. */
+  modelos?: Record<string, string>;
 }
 
 export type Respostas = Record<string, string>;

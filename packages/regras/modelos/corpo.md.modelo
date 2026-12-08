@@ -1,0 +1,37 @@
+# Regras de segurança deste app
+
+Estas regras foram definidas com o Alinhavo a partir de uma entrevista sobre o negócio. Siga todas em tudo que construir ou mudar neste projeto, mesmo quando o pedido não falar de segurança. Se alguma regra não puder ser cumprida, avise antes de seguir e explique o motivo. Nunca diga que o app está seguro: diga quais destas regras foram cumpridas e quais ainda faltam.
+
+## Sobre o app
+
+Respostas da entrevista. Onde a resposta foi "Não sei", trate como se fosse sim: as regras ligadas a ela continuam valendo.
+
+{{perfil}}
+
+{{regras}}
+{{#testes_de_acesso}}
+
+## Testes de acesso do banco
+
+As regras de acesso só valem com testes que provem que funcionam. Se o projeto usa Supabase, escreva testes pgTAP em supabase/tests/<tabela>.test.sql para toda tabela com dados de um usuário:
+
+- Cada arquivo começa com begin; e termina com select * from finish(); rollback;.
+- Crie dois usuários de teste em auth.users e entre como um deles com set local role authenticated e set local request.jwt.claims.
+- Confira o que ele consegue fazer com as próprias linhas e o que ele não consegue fazer com as linhas do outro usuário: ler, criar em nome dele, alterar e apagar. Confira também que quem não entrou (set local role anon) não lê nem grava nada dessas tabelas.
+- A descrição de cada asserção começa com "alinhavo: <tabela> permitido" ou "alinhavo: <tabela> negado", com o nome da tabela exatamente como está no banco, seguido do que a asserção confere, como texto fixo entre aspas simples.
+- A tentativa de acesso acontece dentro da própria asserção, nunca num comando solto antes dela. Use throws_ok ou is_empty para o que o banco deve bloquear. Para update e delete, conte as linhas afetadas com um with no começo da consulta: with alterados as (update ... returning 1) select is((select count(*)::int from alterados), 0, 'alinhavo: <tabela> negado, ...'). O Postgres não aceita update nem delete dentro de um subselect.
+- Cada asserção marcada precisa falhar se a regra de acesso da tabela for removida. Testes de outras regras, como horário ou duplicidade, não levam a marcação.
+- Rode o arquivo inteiro com supabase test db antes de dizer que os testes passam.
+
+Se o projeto usa Firebase, escreva testes das regras com o emulador do Firebase que tentem ler e gravar dados de outro usuário, e sem login, e confiram que as tentativas falham.
+{{/testes_de_acesso}}
+{{#terminal}}
+
+## Verificação
+
+Este projeto é conferido pelo Alinhavo. O arquivo seguranca.json, na raiz, guarda as respostas da entrevista. Se ele não existir, crie com:
+
+    npx alinhavo init {{codigo}}
+
+Depois de mudar o banco, as regras de acesso, o login ou as chaves de serviços, rode npx alinhavo verificar e corrija o que falhar. Cada falha vem com um pedido de correção: siga o pedido em vez de mudar o teste para ele passar.
+{{/terminal}}
