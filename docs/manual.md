@@ -1,0 +1,159 @@
+# Manual de uso
+
+Este manual percorre o caminho inteiro do Alinhavo com um exemplo: uma barbearia que quer um app para os clientes marcarem horário, construído no Lovable com Supabase. O caminho tem duas metades. Antes de construir, você responde a entrevista e leva as regras para a ferramenta de IA. Depois que o app existe, a verificação confere se ele cumpre essas regras.
+
+![Tela inicial do Alinhavo](imagens/inicio.png)
+
+## O que já funciona e o que ainda não
+
+As imagens deste manual são da prévia das telas. O site ainda está sendo construído, então por enquanto a entrevista não está no ar. A verificação já funciona, pelo terminal e pela GitHub Action, mas o pacote ainda não está no npm. Até lá, onde o manual diz `npx alinhavo`, rode a CLI a partir deste repositório:
+
+```bash
+git clone https://github.com/davicorr3a/alinhavo
+cd alinhavo
+pnpm install
+pnpm build
+# na pasta do seu projeto:
+node /caminho/para/alinhavo/packages/cli/dist/index.js verificar
+```
+
+Sem o site, o arquivo de respostas pode ser escrito à mão. O formato está na seção sobre o `init`.
+
+## A entrevista
+
+São 13 perguntas sobre o negócio, uma por tela, sem termo técnico. Algumas só aparecem dependendo da resposta anterior: quem responde que o app não tem contas não vê as perguntas sobre login, e a entrevista cai para 9 perguntas. Toda pergunta aceita "Não sei". Na dúvida, a regra entra, porque é mais barato conferir uma regra a mais do que descobrir depois que faltou uma.
+
+Enquanto você responde, o painel "Regras do seu app" cresce. Cada resposta mostra quais regras ela trouxe, e o rodapé do painel diz quantas ainda dependem das próximas perguntas.
+
+![Entrevista na terceira pergunta, com o painel de regras ao lado](imagens/entrevista.png)
+
+As respostas não saem do navegador. Elas descrevem justamente onde o app pode ser frágil, então não existe conta, servidor nem cookie de rastreamento. O que guarda as respostas é o endereço da página, depois do `#`. Para voltar depois, salve o link.
+
+## As regras do app
+
+No fim, cada regra aparece com o motivo em linguagem simples, a fonte (OWASP ASVS, CWE ou LGPD) e o jeito como ela vai ser conferida. Para a barbearia são 20 regras: 6 críticas, 9 importantes e 5 básicas. Quem responde "Não sei" em tudo recebe as 39 da base.
+
+![Lista de regras da barbearia, separadas por nível](imagens/regras.png)
+
+O Alinhavo não diz que o app está seguro. Ele define requisitos mínimos e, na verificação, mostra um por um o que foi conferido, o que falhou e o que ainda falta conferir.
+
+## Levar as regras para a ferramenta
+
+As regras saem num texto escrito para a IA, no formato que cada ferramenta lê: o Knowledge do Lovable, as instruções do projeto no Bolt, as regras do Cursor, o `CLAUDE.md` do Claude Code ou o `AGENTS.md` dos outros agentes. Colado no lugar certo, o texto vale para todo pedido que você fizer no projeto, sem precisar repetir.
+
+![Tela de entrega com o texto para o Knowledge do Lovable](imagens/entrega.png)
+
+Se o app já existe, cole o texto do mesmo jeito e peça para a IA revisar o que já foi feito contra as regras críticas, uma de cada vez.
+
+## Guardar as respostas no projeto
+
+Quando o código estiver no seu computador ou no GitHub, rode na pasta do projeto o comando que o site mostra no fim da entrevista:
+
+```console
+$ npx alinhavo init eyJ2IjoiMjAyNi4xMiIsInIiOnsicHVibGljbyI6ImNsaWVudGVzIiwi...
+Respostas salvas em seguranca.json. Seu app tem 20 requisitos para cumprir.
+```
+
+O código é só as respostas codificadas. O comando grava o arquivo `seguranca.json`, que é o que a verificação lê. Ele pode ir para o repositório: não tem segredo nenhum, só as respostas da entrevista. Sem o site, dá para escrever o arquivo à mão:
+
+```json
+{
+  "versao": "2026.12",
+  "respostas": {
+    "publico": "clientes",
+    "contas": "sim",
+    "forma_de_entrar": "senha",
+    "dados_de_cada_um": "nao",
+    "papeis": "sim",
+    "outros_negocios": "nao",
+    "dados_pessoais": "sim",
+    "dados_sensiveis": "nao",
+    "pagamento": "nao",
+    "arquivos": "nao",
+    "texto_visivel": "nao",
+    "formulario_aberto": "nao",
+    "servicos_externos": "sim"
+  }
+}
+```
+
+Os valores possíveis de cada resposta estão em [packages/regras/perguntas/perguntas.yaml](../packages/regras/perguntas/perguntas.yaml), e toda pergunta aceita `nao_sei`.
+
+## Conferir no terminal
+
+Na pasta do projeto:
+
+```console
+$ npx alinhavo verificar
+[não conferido]  AC-01    Cada pessoa só vê e altera os próprios registros
+[não conferido]  AC-02    As permissões são checadas no servidor, não só na tela
+[falhou]         AC-03    Toda tabela do banco tem regra de acesso ligada
+[a conferir]     AC-04    Quem não entrou não lê nem grava os dados de quem tem conta
+[a conferir]     AC-05    Os papéis são conferidos no servidor, e ninguém muda o próprio papel
+[conferido]      SEG-01   Nenhuma chave secreta fica exposta no navegador ou no repositório
+[a conferir]     AUT-01   Tentativas de entrar com senha errada têm limite
+...
+[a conferir]     SEG-03   Cada chave tem só a permissão que o app precisa
+
+1 problema(s) no código:
+
+1. [AC-03] supabase/migrations/20261205005302_create_appointments_table.sql:27
+   A tabela public.appointments é criada aqui e nenhuma migração liga a Row Level Security nela.
+   Pedido para colar na IA:
+   A tabela public.appointments, criada em supabase/migrations/20261205005302_create_appointments_table.sql, está sem Row Level Security, e com a chave pública do app qualquer pessoa consegue ler e apagar o que está nela. Crie uma migração nova (não edite as que já rodaram) com "alter table public.appointments enable row level security;" e com políticas que liberem só o que cada tipo de visitante precisa. Uma tabela sem política nenhuma fica fechada, o que é melhor do que aberta.
+
+Testes de acesso não conferidos: O projeto tem a pasta supabase, mas não tem o arquivo de configuração (supabase/config.toml ou config.jsonc). Ferramentas como o Bolt não incluem esse arquivo. Rode "supabase init" na pasta do projeto, depois "supabase start", e tente de novo.
+
+16 requisito(s) ainda sem verificação automática. Ela está em construção.
+```
+
+Essa saída é de um app real feito no Bolt, com a Row Level Security de uma tabela desligada de propósito. Cada regra aparece numa de quatro situações:
+
+| Situação | O que quer dizer |
+| --- | --- |
+| conferido | A verificação automática rodou e não achou problema |
+| falhou | Achou um problema, que vem com o arquivo, a linha e o pedido para colar na IA |
+| não conferido | A verificação não pôde rodar, por exemplo com o banco parado. Não conta como aprovação |
+| a conferir | Ainda não tem verificação automática |
+
+Quando algo falha, copie o pedido, cole na ferramenta e rode a verificação de novo. O comando termina com erro sempre que alguma regra falha, o que serve para travar um deploy ou um pull request.
+
+A verificação tem duas partes que rodam juntas. A primeira só lê os arquivos do projeto e funciona em qualquer computador. Ela procura chaves secretas em variáveis que vão para o navegador (como `VITE_` e `NEXT_PUBLIC_`) ou em arquivos que vão para o repositório, tabelas criadas sem Row Level Security nas migrações, regras do Firebase abertas para qualquer pessoa e versões do Next.js afetadas pela CVE-2025-29927. A segunda roda os testes de acesso no banco local do Supabase e precisa dele no ar (`npx supabase start`, que usa o Docker). Sem o banco, as regras de acesso saem como "não conferido", e a primeira parte roda do mesmo jeito.
+
+## Os testes de acesso do banco
+
+As regras críticas de acesso, como "cada pessoa só vê os próprios registros", só se conferem de verdade tentando: a pessoa A tenta ler o agendamento da pessoa B e não pode conseguir. Quem escreve esses testes é a própria ferramenta de IA, a partir do pedido que vem nas regras. Eles são testes pgTAP comuns, com uma marcação na descrição que diz o que cada um confere:
+
+```sql
+select is_empty(
+  $$ select 1 from public.agendamentos where id = '...' $$,
+  'alinhavo: agendamentos negado, Ana não vê o agendamento do Bruno'
+);
+```
+
+A verificação não confia só no teste passar. Ela roda os testes mais duas vezes, uma com a Row Level Security da tabela desligada e outra sem as políticas, e confere que os testes que dizem bloquear passam a falhar. Assim um teste vazio, escrito só para passar, é pego. Os detalhes estão no [exemplo de agendamento](../exemplos/agendamento-supabase/README.md).
+
+## Conferir no GitHub
+
+A GitHub Action roda a mesma verificação a cada mudança no repositório. Ela sobe o banco do Supabase no próprio GitHub, então os testes de acesso também rodam lá, e o commit ganha um check vermelho quando alguma regra falha. Crie o arquivo `.github/workflows/alinhavo.yml` no seu projeto:
+
+```yaml
+name: Alinhavo
+on: [push, pull_request]
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: davicorr3a/alinhavo/packages/action@main
+```
+
+Se o app estiver numa subpasta do repositório, informe a pasta com `with: { pasta: caminho/do/app }`. No GitHub, uma verificação que não conseguiu rodar também falha, para um banco que não subiu nunca virar um check verde. Projetos do Bolt, que vêm sem o arquivo de configuração do Supabase, funcionam sem mudança: a Action cria a configuração só para aquela execução.
+
+## O roteiro guiado
+
+Parte das regras depende de olhar a configuração ou usar o app, como o limite de tentativas de login ou a página de privacidade. Para essas, o roteiro guiado diz o que olhar, regra por regra. Quando falta alguma coisa, ele mostra o pedido para colar na IA.
+
+![Roteiro guiado com duas regras conferidas e uma marcada como falta fazer](imagens/roteiro.png)
+
+Como na entrevista, as marcações ficam só no seu navegador.
