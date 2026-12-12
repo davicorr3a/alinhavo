@@ -259,3 +259,81 @@ describe("Next.js afetado pela CVE-2025-29927 (GER-01)", () => {
     ]);
   });
 });
+
+describe("dado de cartão guardado pelo app (PAG-03)", () => {
+  const pag03 = (arquivos: Record<string, string>) =>
+    verificarCodigo(projetoCom(arquivos)).filter((p) => p.requisito === "PAG-03");
+
+  it("acusa número, código de segurança e senha de banco nas migrações, com a linha", () => {
+    const problemas = pag03({
+      "supabase/migrations/20261201000000_pedidos.sql": [
+        "create table public.pedidos (",
+        "  id uuid primary key,",
+        "  card_number text,",
+        '  "CVV" text,',
+        "  total numeric",
+        ");",
+        "alter table public.clientes add column senha_bancaria text;",
+      ].join("\n"),
+    });
+    expect(problemas.map((p) => `${p.linha} ${p.mensagem}`)).toEqual([
+      "3 A coluna public.pedidos.card_number guarda o número do cartão.",
+      "4 A coluna public.pedidos.cvv guarda o código de segurança do cartão.",
+      "7 A coluna public.clientes.senha_bancaria guarda uma senha de cartão ou de banco.",
+    ]);
+    expect(problemas[0]?.pedidoDeCorrecao).toContain("Crie uma migração nova");
+  });
+
+  it("não acusa o que a plataforma devolve e pode ser guardado", () => {
+    const problemas = pag03({
+      "supabase/migrations/20261201000000_pagamentos.sql":
+        "create table public.pagamentos (id uuid, card_last4 text, card_brand text, card_exp_month int, card_token text, stripe_payment_method_id text, numero int);",
+    });
+    expect(problemas).toEqual([]);
+  });
+
+  it("acusa o número numa tabela de cartões, e não em outras tabelas", () => {
+    const problemas = pag03({
+      "supabase/migrations/20261201000000_cartoes.sql":
+        "create table public.cartoes (id uuid, numero text, titular text);\ncreate table public.mesas (id uuid, numero int);",
+    });
+    expect(problemas.map((p) => p.mensagem)).toEqual([
+      "A coluna public.cartoes.numero guarda o número do cartão.",
+    ]);
+  });
+
+  it("lê os esquemas do Prisma e do Drizzle, sem repetir a coluna que já está na migração", () => {
+    const problemas = pag03({
+      "prisma/schema.prisma": [
+        "model Pagamento {",
+        "  id         String @id",
+        '  numeroCartao String @map("numero_cartao")',
+        "  // cvv String",
+        '  @@map("pagamentos")',
+        "}",
+      ].join("\n"),
+      "src/db/schema.ts": [
+        'import { pgTable, text, uuid } from "drizzle-orm/pg-core";',
+        'export const assinaturas = pgTable("assinaturas", {',
+        '  id: uuid("id").primaryKey(),',
+        '  cvc: text("card_cvc"),',
+        "  cardPin: text(),",
+        "});",
+      ].join("\n"),
+      "drizzle/0000_inicio.sql": "create table assinaturas (id uuid, card_cvc text);",
+    });
+    expect(problemas.map((p) => `${p.arquivo}:${p.linha} ${p.mensagem}`)).toEqual([
+      "drizzle/0000_inicio.sql:1 A coluna public.assinaturas.card_cvc guarda o código de segurança do cartão.",
+      "prisma/schema.prisma:3 A coluna public.pagamentos.numero_cartao guarda o número do cartão.",
+      "src/db/schema.ts:5 A coluna public.assinaturas.cardPin guarda uma senha de cartão ou de banco.",
+    ]);
+    expect(problemas[1]?.pedidoDeCorrecao).toContain("Tire o campo numero_cartao do esquema");
+  });
+
+  it("não lê como esquema do Drizzle um arquivo que não importa o Drizzle", () => {
+    const problemas = pag03({
+      "src/formulario.ts": 'const campos = { cvv: text("cvv") };',
+    });
+    expect(problemas).toEqual([]);
+  });
+});

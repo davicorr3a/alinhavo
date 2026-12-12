@@ -1,4 +1,5 @@
 import { lerArquivosDoProjeto } from "./arquivos.js";
+import { conferirDadosDeCartao } from "./cartao.js";
 import { conferirRegrasDoFirebase } from "./firebase.js";
 import { conferirNext } from "./next.js";
 import type { ProblemaDeCodigo } from "./problema.js";
@@ -22,5 +23,6 @@ export function verificarCodigo(
     ...conferirRlsNasMigracoes(arquivos),
     ...conferirRegrasDoFirebase(arquivos),
     ...conferirNext(arquivos),
+    ...conferirDadosDeCartao(arquivos),
   ];
 }

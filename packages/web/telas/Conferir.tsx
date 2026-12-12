@@ -76,11 +76,11 @@ export function Conferir() {
         </pre>
         <p style={{ color: "var(--texto-2)" }}>
           A verificação lê o código atrás de chaves secretas expostas, tabelas sem Row Level
-          Security, regras abertas do Firebase e respostas da entrevista que o código contradiz. Em
-          projetos Supabase, ela também roda os testes de acesso no banco local (
-          <code className="mono">supabase start</code>, que usa o Docker) e confere se eles falham
-          quando a regra de acesso é removida. Sem o banco, essas regras aparecem como "não
-          conferido", e o resto roda do mesmo jeito.
+          Security, colunas que guardam número de cartão, regras abertas do Firebase e respostas da
+          entrevista que o código contradiz. Em projetos Supabase, ela também roda os testes de
+          acesso no banco local (<code className="mono">supabase start</code>, que usa o Docker) e
+          confere se eles falham quando a regra de acesso é removida. Sem o banco, essas regras
+          aparecem como "não conferido", e o resto roda do mesmo jeito.
         </p>
       </section>
 

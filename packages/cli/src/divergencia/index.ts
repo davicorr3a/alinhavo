@@ -9,7 +9,7 @@ import {
 import type { ArquivoDoProjeto } from "../codigo/arquivos.js";
 import { procurarSinais, type Sinal } from "./sinais.js";
 
-export { colunasDasMigracoes } from "./sinais.js";
+export { colunasDasMigracoes } from "../codigo/colunas.js";
 
 /** Uma resposta que o código contradiz, com o que muda se ela for corrigida. */
 export interface Divergencia {

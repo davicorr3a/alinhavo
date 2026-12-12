@@ -1,6 +1,7 @@
 import type { ArquivoDoProjeto } from "../codigo/arquivos.js";
+import { colunasDasMigracoes } from "../codigo/colunas.js";
 import { lerMigracoes } from "../codigo/rls.js";
-import { CODIGO, COLUNAS_PESSOAIS, COLUNAS_SENSIVEIS, colunasDasMigracoes } from "./sinais.js";
+import { CODIGO, COLUNAS_PESSOAIS, COLUNAS_SENSIVEIS } from "./sinais.js";
 
 const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

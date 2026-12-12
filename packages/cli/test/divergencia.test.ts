@@ -9,12 +9,13 @@ import {
 } from "@alinhavo/motor";
 import { describe, expect, it } from "vitest";
 import type { ArquivoDoProjeto } from "../src/codigo/arquivos.js";
+import { colunasDasMigracoes } from "../src/codigo/colunas.js";
 import {
   pistasDeConferencia,
   procurarDivergencias,
   trechosDaDivergencia,
 } from "../src/divergencia/index.js";
-import { colunasDasMigracoes, nomeDoPacote } from "../src/divergencia/sinais.js";
+import { nomeDoPacote } from "../src/divergencia/sinais.js";
 
 const base = createRequire(import.meta.url)("@alinhavo/regras/base.json") as Base;
 
@@ -125,6 +126,18 @@ describe("divergência entre o código e as respostas", () => {
     expect(lista.map((d) => [d.pergunta, d.respostaSugerida])).toEqual([
       ["dados_sensiveis", "Sim."],
     ]);
+  });
+
+  it("acha tabela de texto que outras pessoas leem pelo nome, com dígitos e aspas", () => {
+    for (const nome of ["public.avaliacoes", '"reviews"', "comments"]) {
+      const sql = migracao(`create table ${nome} (id uuid, nota int2, texto text);`);
+      const lista = divergencias(vitrine, [sql]).divergencias;
+      expect(lista.map((d) => d.pergunta)).toContain("texto_visivel");
+    }
+    const outra = migracao("create table public.avaliacoes2026 (id uuid);");
+    expect(divergencias(vitrine, [outra]).divergencias.map((d) => d.pergunta)).not.toContain(
+      "texto_visivel",
+    );
   });
 
   it("acha pagamento pela dependência e pela coluna de cartão, e não diverge de quem já disse sim", () => {
