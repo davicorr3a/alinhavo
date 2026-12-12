@@ -1,10 +1,28 @@
 {
   "name": "alinhavo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Define e confere os requisitos mínimos de segurança de um app web.",
-  "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "MIT AND CC-BY-SA-4.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davicorr3a/alinhavo.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/davicorr3a/alinhavo#readme",
+  "bugs": "https://github.com/davicorr3a/alinhavo/issues",
+  "keywords": [
+    "seguranca",
+    "supabase",
+    "firebase",
+    "lovable",
+    "bolt",
+    "asvs",
+    "lgpd"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
   "bin": {
     "alinhavo": "./dist/index.js"
   },
@@ -12,16 +30,16 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node scripts/compilar.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "@alinhavo/motor": "workspace:*",
-    "@alinhavo/regras": "workspace:*",
     "commander": "15.1.0"
   },
   "devDependencies": {
+    "@alinhavo/motor": "workspace:*",
+    "@alinhavo/regras": "workspace:*",
     "vitest": "5.1.2"
   }
 }

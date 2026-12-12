@@ -22,16 +22,16 @@ importers:
 
   packages/cli:
     dependencies:
+      commander:
+        specifier: 15.1.0
+        version: 15.1.0
+    devDependencies:
       '@alinhavo/motor':
         specifier: workspace:*
         version: link:../motor
       '@alinhavo/regras':
         specifier: workspace:*
         version: link:../regras
-      commander:
-        specifier: 15.1.0
-        version: 15.1.0
-    devDependencies:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(yaml@2.9.1))

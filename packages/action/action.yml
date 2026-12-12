@@ -16,7 +16,8 @@ runs:
         package-manager-cache: false
 
     # Enquanto o pacote não está no npm, a CLI é compilada a partir do código
-    # que o GitHub baixa junto com esta Action.
+    # que o GitHub baixa junto com esta Action e instalada do mesmo pacote que
+    # iria para o npm, fora da pasta do projeto.
     - name: Prepara o Alinhavo
       shell: bash
       working-directory: ${{ github.action_path }}/../..
@@ -24,6 +25,8 @@ runs:
         corepack enable
         pnpm install --frozen-lockfile
         pnpm --filter "alinhavo..." build
+        pnpm --filter alinhavo pack --pack-destination "$RUNNER_TEMP/alinhavo"
+        npm install --prefix "$RUNNER_TEMP/alinhavo" --no-audit --no-fund "$RUNNER_TEMP"/alinhavo/alinhavo-*.tgz
 
     - name: Confere se o projeto usa Supabase
       id: projeto
@@ -59,4 +62,5 @@ runs:
     - name: Verifica
       shell: bash
       working-directory: ${{ inputs.pasta }}
-      run: node "${{ github.action_path }}/../cli/dist/index.js" verificar --estrito
+      run: |
+        "$RUNNER_TEMP/alinhavo/node_modules/.bin/alinhavo" verificar --estrito

@@ -42,6 +42,7 @@ const MENSAGEM_DA_ENTREGA: Record<Resultado, (arquivo: string) => string> = {
 
 const require = createRequire(import.meta.url);
 const base = require("@alinhavo/regras/base.json") as Base;
+const { version } = require("../package.json") as { version: string };
 
 function lerOProjeto(): ArquivoDoProjeto & { conferenciasManuais: ConferenciasManuais } {
   const projeto = lerProjeto(process.cwd(), base);
@@ -74,7 +75,7 @@ function entradaDoTerminal() {
 const programa = new Command()
   .name("alinhavo")
   .description("Define e confere os requisitos mínimos de segurança de um app web.")
-  .version("0.0.0");
+  .version(version);
 
 programa
   .command("init")
