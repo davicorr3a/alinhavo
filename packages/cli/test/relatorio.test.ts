@@ -1,7 +1,8 @@
 import { createRequire } from "node:module";
-import { type Base, gerarRequisitos, type Respostas } from "@alinhavo/motor";
+import { type Base, codificarRespostas, gerarRequisitos, type Respostas } from "@alinhavo/motor";
 import { describe, expect, it } from "vitest";
 import type { Conferencia, Situacao } from "../src/conferencia.js";
+import { procurarDivergencias } from "../src/divergencia/index.js";
 import { gerarRelatorio } from "../src/relatorio.js";
 
 const base = createRequire(import.meta.url)("@alinhavo/regras/base.json") as Base;
@@ -37,6 +38,8 @@ function conferencia(extra: Partial<Conferencia> = {}): Conferencia {
     })),
     problemasNoCodigo: [],
     problemasDeAcesso: [],
+    divergencias: [],
+    pistas: {},
     ...extra,
   };
 }
@@ -114,6 +117,38 @@ describe("relatório", () => {
     const falta = texto.slice(texto.indexOf("## O que falta conferir"));
     expect(falta).not.toContain("### AUT-01.");
     expect(falta).toContain("npx alinhavo roteiro");
+  });
+
+  it("mostra as respostas que o código contradiz, com o comando para corrigir, e as pistas", () => {
+    const { divergencias, respostasCorrigidas } = procurarDivergencias(base, barbearia, [
+      { caminho: "src/Perfil.tsx", noRepositorio: true, texto: '<input type="file" />' },
+    ]);
+    const texto = gerarRelatorio(
+      base,
+      barbearia,
+      conferencia({
+        divergencias,
+        codigoCorrigido: codificarRespostas(base.versao, respostasCorrigidas),
+        pistas: {
+          "LGPD-01": "as migrações têm estas colunas com dado pessoal: public.clientes.cpf.",
+        },
+      }),
+      data,
+    );
+    const secao = texto.slice(
+      texto.indexOf("## Respostas que o código contradiz"),
+      texto.indexOf("## Requisitos"),
+    );
+    expect(secao).toContain(
+      "### As pessoas enviam arquivos pelo app, como fotos, documentos ou vídeos?",
+    );
+    expect(secao).toContain("Resposta: Não. O código indica: Sim.");
+    expect(secao).toContain("- `src/Perfil.tsx:1`, envio de arquivo");
+    expect(secao).toContain("Com a correção, entram 4 requisito(s): ARQ-01 (");
+    expect(secao).toContain("    npx alinhavo init ey");
+    expect(texto).toContain(
+      "Pista da verificação: as migrações têm estas colunas com dado pessoal: public.clientes.cpf.",
+    );
   });
 
   it("sem problemas, não tem a seção do que falhou", () => {

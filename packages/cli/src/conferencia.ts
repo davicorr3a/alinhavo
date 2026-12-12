@@ -1,4 +1,10 @@
-import { type Base, gerarRequisitos, type Requisito, type Respostas } from "@alinhavo/motor";
+import {
+  type Base,
+  codificarRespostas,
+  gerarRequisitos,
+  type Requisito,
+  type Respostas,
+} from "@alinhavo/motor";
 import {
   BancoIndisponivel,
   bancoDoSupabaseLocal,
@@ -8,8 +14,13 @@ import {
   type Problema,
   verificarAcesso,
 } from "./acesso/index.js";
-import { verificarCodigo } from "./codigo/index.js";
+import { lerArquivosDoProjeto, verificarCodigo } from "./codigo/index.js";
 import type { ProblemaDeCodigo } from "./codigo/problema.js";
+import {
+  type Divergencia,
+  pistasDeConferencia,
+  procurarDivergencias,
+} from "./divergencia/index.js";
 import type { ConferenciasManuais } from "./projeto.js";
 
 export type Situacao =
@@ -45,6 +56,12 @@ export interface Conferencia {
   situacoes: { requisito: Requisito; situacao: Situacao; data?: string }[];
   problemasNoCodigo: ProblemaDeCodigo[];
   problemasDeAcesso: Problema[];
+  /** Respostas que o código contradiz (camada 3). */
+  divergencias: Divergencia[];
+  /** O que a leitura do projeto sabe sobre requisitos conferidos à mão, por requisito. */
+  pistas: Record<string, string>;
+  /** O código para o init com as respostas corrigidas, quando há divergência. */
+  codigoCorrigido?: string;
   /** Por que os testes de acesso não rodaram, quando não rodaram. */
   acessoNaoConferido?: string;
 }
@@ -90,7 +107,9 @@ export async function conferirProjeto(
 ): Promise<Conferencia> {
   const requisitos = gerarRequisitos(base, respostas);
   const ids = new Set(requisitos.map((r) => r.id));
-  const problemasNoCodigo = verificarCodigo(raiz).filter((p) => ids.has(p.requisito));
+  const arquivos = lerArquivosDoProjeto(raiz);
+  const problemasNoCodigo = verificarCodigo(raiz, arquivos).filter((p) => ids.has(p.requisito));
+  const { divergencias, respostasCorrigidas } = procurarDivergencias(base, respostas, arquivos);
   const reprovadosNoCodigo = new Set(problemasNoCodigo.map((p) => p.requisito));
 
   const precisaAcesso = requisitos.some((r) => CONFERIDO_POR[r.id] === "acesso");
@@ -114,6 +133,11 @@ export async function conferirProjeto(
     situacoes: requisitos.map((requisito) => ({ requisito, ...situacaoDe(requisito.id) })),
     problemasNoCodigo,
     problemasDeAcesso: acesso?.problemas ?? [],
+    divergencias,
+    pistas: pistasDeConferencia(arquivos),
+    ...(divergencias.length > 0 && {
+      codigoCorrigido: codificarRespostas(base.versao, respostasCorrigidas),
+    }),
     ...(acesso?.motivo && { acessoNaoConferido: acesso.motivo }),
   };
 }

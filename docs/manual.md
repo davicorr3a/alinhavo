@@ -137,7 +137,25 @@ Essa saída é de um app real feito no Bolt, com a Row Level Security de uma tab
 
 Quando algo falha, copie o pedido, cole na ferramenta e rode a verificação de novo. O comando termina com erro sempre que alguma regra falha, o que serve para travar um deploy ou um pull request. O que você marcar como falta fazer no roteiro aparece na lista, mas não faz o comando terminar com erro.
 
-A verificação tem duas partes que rodam juntas. A primeira só lê os arquivos do projeto e funciona em qualquer computador. Ela procura chaves secretas em variáveis que vão para o navegador (como `VITE_` e `NEXT_PUBLIC_`) ou em arquivos que vão para o repositório, tabelas criadas sem Row Level Security nas migrações, regras do Firebase abertas para qualquer pessoa e versões do Next.js afetadas pela CVE-2025-29927. A segunda roda os testes de acesso no banco local do Supabase e precisa dele no ar (`npx supabase start`, que usa o Docker). Sem o banco, as regras de acesso saem como "não conferido", e a primeira parte roda do mesmo jeito.
+A verificação tem três partes que rodam juntas. A primeira só lê os arquivos do projeto e funciona em qualquer computador. Ela procura chaves secretas em variáveis que vão para o navegador (como `VITE_` e `NEXT_PUBLIC_`) ou em arquivos que vão para o repositório, tabelas criadas sem Row Level Security nas migrações, regras do Firebase abertas para qualquer pessoa e versões do Next.js afetadas pela CVE-2025-29927. A segunda roda os testes de acesso no banco local do Supabase e precisa dele no ar (`npx supabase start`, que usa o Docker). Sem o banco, as regras de acesso saem como "não conferido", e a primeira parte roda do mesmo jeito.
+
+A terceira parte confere as próprias respostas. Se a entrevista diz que o app não tem contas e o código chama `supabase.auth.signInWithPassword`, a lista de regras está incompleta, e conferir uma lista incompleta não adianta. A verificação procura esses sinais: login, colunas com dado pessoal ou de saúde, pacotes de pagamento, de e-mail ou de inteligência artificial, envio de arquivo, tabelas de comentários e políticas do banco que deixam gravar sem login. Quando acha um, mostra onde e quais regras entram com a resposta certa:
+
+```console
+1 resposta(s) da entrevista que o código contradiz. Com elas, a lista acima fica incompleta:
+
+1. As pessoas enviam arquivos pelo app, como fotos, documentos ou vídeos?
+   Resposta: Não.
+   O código indica: Sim.
+   src/pages/Perfil.tsx:42, envio de arquivo (type="file")
+   Com a correção, entram 4 requisito(s): ARQ-01, ARQ-02, ARQ-03, ARQ-04.
+
+Se o código estiver certo, atualize as respostas. As perguntas que passam a aparecer ficam sem resposta e contam como "Não sei" até você refazer a entrevista:
+   npx alinhavo init eyJ2IjoiMjAyNi4xMiIsInIiOnsicHVibGljbyI6ImNsaWVudGVzIiwi...
+Se o código estiver errado, tire dele o que não devia estar lá e rode a verificação de novo.
+```
+
+Uma resposta contradita faz o comando terminar com erro. Ela só aparece quando corrigir a resposta traz regras novas, então quem respondeu "Não sei" nunca vê esse aviso. Se o aviso estiver errado para o seu app, responda "Não sei" naquela pergunta: a lista fica com as regras a mais e o aviso some.
 
 ## Os testes de acesso do banco
 
@@ -161,7 +179,7 @@ $ npx alinhavo relatorio
 Relatório gravado em SEGURANCA.md. Conferidos: 2. Conferidos à mão: 5. Falharam: 1. Falta fazer: 1. Não conferidos: 1. A conferir: 10.
 ```
 
-O comando roda a mesma verificação e grava o `SEGURANCA.md`. Ele tem a data da verificação e a versão da base de regras, a contagem por situação, a tabela com todos os requisitos do app, o que falhou com o arquivo, a linha e o pedido de correção, o que falta conferir com o jeito de conferir cada regra à mão e as respostas da entrevista. Como o `verificar`, ele nunca diz que o app está seguro.
+O comando roda a mesma verificação e grava o `SEGURANCA.md`. Ele tem a data da verificação e a versão da base de regras, a contagem por situação, as respostas que o código contradiz, a tabela com todos os requisitos do app, o que falhou com o arquivo, a linha e o pedido de correção, o que falta conferir com o jeito de conferir cada regra à mão e as respostas da entrevista. Como o `verificar`, ele nunca diz que o app está seguro.
 
 Diferente do `verificar`, o `relatorio` termina sem erro mesmo quando alguma regra falha, porque o trabalho dele é registrar. Para travar um deploy, use o `verificar`. Antes de versionar o relatório num repositório público, lembre que ele mostra o que falhou e onde.
 

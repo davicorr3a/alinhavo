@@ -92,7 +92,7 @@ interface TabelaCriada {
   rls: boolean;
 }
 
-function lerMigracoes(arquivos: ArquivoDoProjeto[]): ArquivoDoProjeto[] {
+export function lerMigracoes(arquivos: ArquivoDoProjeto[]): ArquivoDoProjeto[] {
   return PASTAS_DE_MIGRACAO.flatMap((pasta) =>
     arquivos
       .filter((a) => pasta.test(a.caminho))

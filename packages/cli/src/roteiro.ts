@@ -5,6 +5,8 @@ export interface OpcoesDoRoteiro {
   /** Os requisitos que dependem de conferência manual. */
   requisitos: Requisito[];
   marcacoes: ConferenciasManuais;
+  /** O que a leitura do projeto já sabe sobre cada requisito, para ajudar a conferir. */
+  pistas?: Record<string, string>;
   /** Passa também pelos que já foram conferidos. */
   tudo: boolean;
   hoje: string;
@@ -65,6 +67,8 @@ export async function percorrerRoteiro(opcoes: OpcoesDoRoteiro): Promise<ResumoD
     );
     escrever(`Por quê: ${requisito.porque}`);
     escrever(`Como conferir: ${requisito.verificacao.como}`);
+    const pista = opcoes.pistas?.[requisito.id];
+    if (pista) escrever(`Pista da verificação: ${pista}`);
     const anterior = marcacoes[requisito.id];
     if (anterior) {
       const como = anterior.resultado === "conferido" ? "conferido" : "falta fazer";

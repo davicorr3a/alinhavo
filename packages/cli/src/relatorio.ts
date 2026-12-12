@@ -6,6 +6,7 @@ import {
   type Respostas,
 } from "@alinhavo/motor";
 import type { Conferencia, Situacao } from "./conferencia.js";
+import { trechosDaDivergencia } from "./divergencia/index.js";
 import { dataDoArquivo } from "./projeto.js";
 
 export const ARQUIVO_RELATORIO = "SEGURANCA.md";
@@ -75,6 +76,29 @@ export function gerarRelatorio(
     "Conferido quer dizer que a verificação automática cobre o requisito inteiro e não achou problema. Conferido à mão e falta fazer são as marcações do roteiro guiado (`npx alinhavo roteiro`), com a data em que foram feitas. Não conferido é uma verificação automática que existe, mas não pôde rodar. A conferir é o que ainda não foi conferido de nenhum jeito.",
   );
 
+  if (conferencia.divergencias.length > 0) {
+    partes.push(
+      "## Respostas que o código contradiz",
+      "Estas respostas da entrevista não batem com o que está no código. Enquanto elas não forem corrigidas, a lista de requisitos abaixo fica incompleta.",
+    );
+    for (const d of conferencia.divergencias) {
+      partes.push(
+        `### ${d.textoDaPergunta}`,
+        `Resposta: ${d.respostaAtual} O código indica: ${d.respostaSugerida}`,
+        trechosDaDivergencia(d)
+          .map((t) => `- ${t.replace(/^([^,]+),/, "`$1`,")}`)
+          .join("\n"),
+        `Com a correção, entram ${d.requisitosNovos.length} requisito(s): ${d.requisitosNovos.map((r) => `${r.id} (${r.titulo})`).join(", ")}.`,
+      );
+    }
+    if (conferencia.codigoCorrigido) {
+      partes.push(
+        'Se o código estiver certo, atualize as respostas e gere o relatório de novo. As perguntas que passam a aparecer ficam sem resposta e contam como "Não sei" até a entrevista ser refeita:',
+        `    npx alinhavo init ${conferencia.codigoCorrigido}`,
+      );
+    }
+  }
+
   partes.push(
     "## Requisitos",
     [
@@ -131,10 +155,9 @@ export function gerarRelatorio(
       );
     }
     for (const { requisito: r } of pendentes) {
-      partes.push(
-        `### ${r.id}. ${r.titulo}`,
-        `${r.porque}\n\nComo conferir: ${r.verificacao.como}`,
-      );
+      partes.push(`### ${r.id}. ${r.titulo}`, r.porque, `Como conferir: ${r.verificacao.como}`);
+      const pista = conferencia.pistas[r.id];
+      if (pista) partes.push(`Pista da verificação: ${pista}`);
     }
   }
 

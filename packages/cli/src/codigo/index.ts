@@ -13,8 +13,10 @@ export { tabelasSemRls } from "./rls.js";
  * Camada 1: o que dá para conferir só lendo os arquivos, sem banco e sem
  * rodar o app.
  */
-export function verificarCodigo(raiz: string): ProblemaDeCodigo[] {
-  const arquivos = lerArquivosDoProjeto(raiz);
+export function verificarCodigo(
+  raiz: string,
+  arquivos = lerArquivosDoProjeto(raiz),
+): ProblemaDeCodigo[] {
   return [
     ...procurarSegredos(arquivos),
     ...conferirRlsNasMigracoes(arquivos),

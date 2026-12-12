@@ -12,7 +12,9 @@ import {
   validarRespostas,
 } from "@alinhavo/motor";
 import { Command } from "commander";
+import { lerArquivosDoProjeto } from "./codigo/index.js";
 import { conferirProjeto, dependeDeConferenciaManual } from "./conferencia.js";
+import { pistasDeConferencia, trechosDaDivergencia } from "./divergencia/index.js";
 import { gravarEntrega, type Resultado } from "./entrega.js";
 import {
   ARQUIVO_RESPOSTAS,
@@ -112,8 +114,14 @@ programa
   )
   .action(async (opcoes: { estrito?: boolean }) => {
     const { respostas, conferenciasManuais } = lerOProjeto();
-    const { situacoes, problemasNoCodigo, problemasDeAcesso, acessoNaoConferido } =
-      await conferirProjeto(process.cwd(), base, respostas, conferenciasManuais);
+    const {
+      situacoes,
+      problemasNoCodigo,
+      problemasDeAcesso,
+      acessoNaoConferido,
+      divergencias,
+      codigoCorrigido,
+    } = await conferirProjeto(process.cwd(), base, respostas, conferenciasManuais);
 
     const largura = Math.max(...situacoes.map(({ situacao }) => situacao.length)) + 2;
     const larguraId = Math.max(...situacoes.map(({ requisito }) => requisito.id.length));
@@ -121,6 +129,25 @@ programa
       console.log(
         `${`[${situacao}]`.padEnd(largura + 1)} ${requisito.id.padEnd(larguraId)}  ${requisito.titulo}`,
       );
+    }
+
+    if (divergencias.length > 0) {
+      console.log(
+        `\n${divergencias.length} resposta(s) da entrevista que o código contradiz. Com elas, a lista acima fica incompleta:\n`,
+      );
+      divergencias.forEach((d, i) => {
+        console.log(`${i + 1}. ${d.textoDaPergunta}`);
+        console.log(`   Resposta: ${d.respostaAtual}`);
+        console.log(`   O código indica: ${d.respostaSugerida}`);
+        for (const linha of trechosDaDivergencia(d)) console.log(`   ${linha}`);
+        console.log(
+          `   Com a correção, entram ${d.requisitosNovos.length} requisito(s): ${d.requisitosNovos.map((r) => r.id).join(", ")}.\n`,
+        );
+      });
+      console.log(
+        `Se o código estiver certo, atualize as respostas. As perguntas que passam a aparecer ficam sem resposta e contam como "Não sei" até você refazer a entrevista:\n   npx alinhavo init ${codigoCorrigido}\nSe o código estiver errado, tire dele o que não devia estar lá e rode a verificação de novo.`,
+      );
+      process.exitCode = 1;
     }
 
     if (problemasNoCodigo.length > 0) {
@@ -177,6 +204,7 @@ programa
       await percorrerRoteiro({
         requisitos,
         marcacoes: projeto.conferenciasManuais,
+        pistas: pistasDeConferencia(lerArquivosDoProjeto(process.cwd())),
         tudo: opcoes.tudo ?? false,
         hoje: dataDeHoje(),
         perguntar: entrada.perguntar,
