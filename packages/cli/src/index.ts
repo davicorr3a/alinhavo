@@ -5,6 +5,7 @@ import { createInterface } from "node:readline";
 import {
   type Base,
   decodificarRespostas,
+  dependeDeConferenciaManual,
   FORMATOS,
   type Formato,
   gerarEntrega,
@@ -13,7 +14,7 @@ import {
 } from "@alinhavo/motor";
 import { Command } from "commander";
 import { lerArquivosDoProjeto } from "./codigo/index.js";
-import { conferirProjeto, dependeDeConferenciaManual } from "./conferencia.js";
+import { conferirProjeto } from "./conferencia.js";
 import { pistasDeConferencia, trechosDaDivergencia } from "./divergencia/index.js";
 import { gravarEntrega, type Resultado } from "./entrega.js";
 import {

@@ -1,5 +1,6 @@
 import {
   type Base,
+  CONFERIDO_POR,
   codificarRespostas,
   gerarRequisitos,
   type Requisito,
@@ -30,26 +31,6 @@ export type Situacao =
   | "falta fazer"
   | "não conferido"
   | "a conferir";
-
-// Os requisitos que a verificação pode dar como conferidos, e qual parte dela
-// precisa rodar sem problema para isso. A de acesso confere o dono de cada
-// registro (AC-01), a regra aplicada no banco (AC-02) e a Row Level Security
-// em todas as tabelas (AC-03); a do código procura chaves secretas (SEG-01).
-// As checagens do código também reprovam requisitos que não estão aqui, como
-// o AC-03 pelas migrações e o GER-01 pela versão do Next.js, mas sozinhas não
-// bastam para dizê-los conferidos: uma tabela criada pelo painel não aparece
-// nas migrações, e o Next.js não é a única dependência do app.
-const CONFERIDO_POR: Record<string, "acesso" | "codigo"> = {
-  "AC-01": "acesso",
-  "AC-02": "acesso",
-  "AC-03": "acesso",
-  "SEG-01": "codigo",
-};
-
-/** Os requisitos que a verificação automática não cobre por inteiro passam pelo roteiro guiado. */
-export function dependeDeConferenciaManual(id: string): boolean {
-  return !(id in CONFERIDO_POR);
-}
 
 export interface Conferencia {
   /** `data` vem nas situações marcadas no roteiro guiado, no formato AAAA-MM-DD. */

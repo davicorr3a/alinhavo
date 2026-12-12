@@ -6,7 +6,7 @@ Este manual percorre o caminho inteiro do Alinhavo com um exemplo: uma barbearia
 
 ## O que já funciona e o que ainda não
 
-As imagens deste manual são da prévia das telas. O site ainda está sendo construído, então por enquanto a entrevista não está no ar. A verificação já funciona, pelo terminal e pela GitHub Action, mas o pacote ainda não está no npm. Até lá, onde o manual diz `npx alinhavo`, rode a CLI a partir deste repositório:
+As imagens deste manual são do site. Ele ainda não foi publicado num endereço, então por enquanto a entrevista roda no seu computador: depois do `pnpm build` abaixo, rode `pnpm --filter @alinhavo/web dev` e abra http://localhost:3000. A verificação já funciona, pelo terminal e pela GitHub Action, mas o pacote ainda não está no npm. Até lá, onde o manual diz `npx alinhavo`, rode a CLI a partir deste repositório:
 
 ```bash
 git clone https://github.com/davicorr3a/alinhavo

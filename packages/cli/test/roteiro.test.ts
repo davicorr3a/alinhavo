@@ -4,13 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   type Base,
+  dependeDeConferenciaManual,
   gerarRequisitos,
   NAO_SEI,
   type Requisito,
   type Respostas,
 } from "@alinhavo/motor";
 import { afterEach, describe, expect, it } from "vitest";
-import { conferirProjeto, dependeDeConferenciaManual } from "../src/conferencia.js";
+import { conferirProjeto } from "../src/conferencia.js";
 import {
   type ConferenciasManuais,
   dataDeHoje,
