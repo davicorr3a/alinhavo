@@ -17,7 +17,7 @@
 
 - id: LGPD-02
   titulo: O app explica quais dados guarda e para quê
-  porque: A pessoa tem direito de saber o que o app faz com os dados dela antes de entregá-los. Um aviso de privacidade curto e honesto resolve.
+  porque: A pessoa tem direito de saber, de forma clara, o que o app faz com os dados dela e quem responde por eles. Um aviso de privacidade curto e honesto resolve.
   nivel: importante
   fontes:
     - tipo: lgpd
@@ -28,9 +28,9 @@
       em: [sim]
   verificacao:
     camada: guiada
-    como: Confere que existe uma página de privacidade linkada no cadastro e nos formulários, dizendo quais dados são guardados, para quê, com quem são compartilhados e como pedir para apagar.
-  pedidoDeCorrecao: Crie uma página de privacidade em linguagem simples que diga quais dados pessoais o app guarda, para que usa cada um, com quais empresas compartilha (hospedagem, e-mail, pagamento), por quanto tempo guarda e como a pessoa pede para ver ou apagar os dados. Coloque o link dela no cadastro e em todo formulário que pede dados pessoais.
-  revisadoEm: 2026-12-06
+    como: Confere que existe uma página de privacidade linkada no cadastro e nos formulários, dizendo quem é o responsável pelo app e como falar com ele, quais dados são guardados, para quê, com quem são compartilhados e como pedir para apagar.
+  pedidoDeCorrecao: Crie uma página de privacidade em linguagem simples que diga quem é o responsável pelo app e como falar com ele, quais dados pessoais o app guarda, para que usa cada um, com quais empresas compartilha (hospedagem, e-mail, pagamento), por quanto tempo guarda e como a pessoa pede para ver, corrigir ou apagar os dados. Coloque o link dela no cadastro e em todo formulário que pede dados pessoais.
+  revisadoEm: 2026-12-12
 
 - id: LGPD-03
   titulo: A pessoa consegue ver, corrigir e apagar os próprios dados
@@ -75,7 +75,7 @@
 
 - id: LGPD-05
   titulo: Existe um plano para o caso de vazamento
-  porque: Num vazamento com risco para as pessoas, a ANPD e as pessoas afetadas precisam ser avisadas em 3 dias úteis. Sem plano, ninguém sabe nem por onde começar.
+  porque: Num vazamento que possa trazer risco ou dano relevante para as pessoas, a ANPD e as pessoas afetadas precisam ser avisadas em 3 dias úteis. Sem plano, ninguém sabe nem por onde começar.
   nivel: basico
   fontes:
     - tipo: lgpd
@@ -83,6 +83,7 @@
       url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
     - tipo: anpd
       id: Resolução CD/ANPD nº 15/2024
+      url: https://www.in.gov.br/en/web/dou/-/resolucao-cd/anpd-n-15-de-24-de-abril-de-2024-556243024
   quando:
     - pergunta: dados_pessoais
       em: [sim]
@@ -90,11 +91,11 @@
     camada: guiada
     como: Confere que o dono do app sabe como trocar as chaves, como descobrir quais dados foram expostos e a quem avisar.
   pedidoDeCorrecao: Escreva no README um roteiro curto para o caso de vazamento. Ele deve dizer como trocar todas as chaves e senhas do app, como descobrir quais tabelas e usuários foram afetados e como avisar a ANPD e as pessoas afetadas em até 3 dias úteis.
-  revisadoEm: 2026-12-06
+  revisadoEm: 2026-12-12
 
 - id: LGPD-06
   titulo: Dados sensíveis e de crianças têm cuidado extra
-  porque: Dado de saúde, religião, biometria ou de criança vazado causa dano maior e é tratado com mais rigor pela LGPD. Dados de crianças precisam da autorização de um dos pais.
+  porque: Dado de saúde, religião, biometria ou de criança vazado causa dano maior e é tratado com mais rigor pela LGPD. Dados de crianças precisam da autorização de um dos pais ou do responsável.
   nivel: critico
   fontes:
     - tipo: lgpd
@@ -113,5 +114,5 @@
   verificacao:
     camada: guiada
     como: Confere quem consegue ver os dados sensíveis, se eles aparecem em e-mails, notificações ou registros, e se o consentimento específico (ou dos pais) é pedido.
-  pedidoDeCorrecao: Separe os dados sensíveis (saúde, religião, biometria, dados de crianças) numa tabela própria, que só quem precisa consegue ler, com políticas no banco. Não coloque esses dados em assunto ou corpo de e-mail, notificações, registros ou ferramentas de fora. Peça consentimento específico para eles e, se forem de criança ou adolescente, a autorização de um dos pais. Escreva um teste em que outro usuário tenta ler esses dados e falha.
-  revisadoEm: 2026-12-06
+  pedidoDeCorrecao: Separe os dados sensíveis (saúde, religião, biometria, dados de crianças) numa tabela própria, que só quem precisa consegue ler, com políticas no banco. Não coloque esses dados em assunto ou corpo de e-mail, notificações, registros ou ferramentas de fora. Peça consentimento específico e em destaque para eles, separado do aceite geral e dizendo para que cada um é usado. Se forem de criança (menos de 12 anos), peça a autorização de um dos pais ou do responsável e não peça mais dados do que a atividade precisa. Escreva um teste em que outro usuário tenta ler esses dados e falha.
+  revisadoEm: 2026-12-12

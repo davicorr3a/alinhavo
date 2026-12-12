@@ -102,7 +102,7 @@
 - id: dados_sensiveis
   texto: Algum desses dados é sobre saúde, religião, origem racial, vida sexual, opinião política, digital ou rosto, ou é de criança ou adolescente?
   ajuda: '"Motivo da consulta", "alergias" e "tipo sanguíneo" são dados de saúde.'
-  porque: A LGPD chama esses dados de sensíveis e exige mais cuidado com eles. Dados de crianças precisam da autorização de um dos pais.
+  porque: A LGPD chama os primeiros de sensíveis e exige mais cuidado com eles, e dá proteção especial aos dados de crianças e adolescentes. Dados de crianças precisam da autorização de um dos pais ou do responsável.
   quando:
     - pergunta: dados_pessoais
       em: [sim]
