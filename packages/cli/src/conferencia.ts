@@ -10,8 +10,15 @@ import {
 } from "./acesso/index.js";
 import { verificarCodigo } from "./codigo/index.js";
 import type { ProblemaDeCodigo } from "./codigo/problema.js";
+import type { ConferenciasManuais } from "./projeto.js";
 
-export type Situacao = "conferido" | "falhou" | "não conferido" | "a conferir";
+export type Situacao =
+  | "conferido"
+  | "conferido à mão"
+  | "falhou"
+  | "falta fazer"
+  | "não conferido"
+  | "a conferir";
 
 // Os requisitos que a verificação pode dar como conferidos, e qual parte dela
 // precisa rodar sem problema para isso. A de acesso confere o dono de cada
@@ -28,8 +35,14 @@ const CONFERIDO_POR: Record<string, "acesso" | "codigo"> = {
   "SEG-01": "codigo",
 };
 
+/** Os requisitos que a verificação automática não cobre por inteiro passam pelo roteiro guiado. */
+export function dependeDeConferenciaManual(id: string): boolean {
+  return !(id in CONFERIDO_POR);
+}
+
 export interface Conferencia {
-  situacoes: { requisito: Requisito; situacao: Situacao }[];
+  /** `data` vem nas situações marcadas no roteiro guiado, no formato AAAA-MM-DD. */
+  situacoes: { requisito: Requisito; situacao: Situacao; data?: string }[];
   problemasNoCodigo: ProblemaDeCodigo[];
   problemasDeAcesso: Problema[];
   /** Por que os testes de acesso não rodaram, quando não rodaram. */
@@ -73,6 +86,7 @@ export async function conferirProjeto(
   raiz: string,
   base: Base,
   respostas: Respostas,
+  manuais: ConferenciasManuais = {},
 ): Promise<Conferencia> {
   const requisitos = gerarRequisitos(base, respostas);
   const ids = new Set(requisitos.map((r) => r.id));
@@ -82,15 +96,22 @@ export async function conferirProjeto(
   const precisaAcesso = requisitos.some((r) => CONFERIDO_POR[r.id] === "acesso");
   const acesso = precisaAcesso ? await conferirAcesso(raiz, ids.has("AC-01")) : undefined;
 
-  const situacaoDe = (id: string): Situacao => {
-    if (reprovadosNoCodigo.has(id)) return "falhou";
+  // Problema achado pela verificação automática vale mais que a marcação
+  // manual: quem marcou pode ter conferido antes de o código mudar.
+  const situacaoDe = (id: string): { situacao: Situacao; data?: string } => {
+    if (reprovadosNoCodigo.has(id)) return { situacao: "falhou" };
     const origem = CONFERIDO_POR[id];
-    if (origem === "acesso" && acesso) return acesso.situacao;
-    if (origem === "codigo") return "conferido";
-    return "a conferir";
+    if (origem === "acesso" && acesso) return { situacao: acesso.situacao };
+    if (origem === "codigo") return { situacao: "conferido" };
+    const manual = manuais[id];
+    if (manual) {
+      const situacao = manual.resultado === "conferido" ? "conferido à mão" : "falta fazer";
+      return { situacao, data: manual.data };
+    }
+    return { situacao: "a conferir" };
   };
   return {
-    situacoes: requisitos.map((requisito) => ({ requisito, situacao: situacaoDe(requisito.id) })),
+    situacoes: requisitos.map((requisito) => ({ requisito, ...situacaoDe(requisito.id) })),
     problemasNoCodigo,
     problemasDeAcesso: acesso?.problemas ?? [],
     ...(acesso?.motivo && { acessoNaoConferido: acesso.motivo }),

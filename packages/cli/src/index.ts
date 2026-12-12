@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { createInterface } from "node:readline";
 import {
   type Base,
   decodificarRespostas,
@@ -8,15 +9,22 @@ import {
   type Formato,
   gerarEntrega,
   gerarRequisitos,
-  type Respostas,
   validarRespostas,
 } from "@alinhavo/motor";
 import { Command } from "commander";
-import { conferirProjeto } from "./conferencia.js";
+import { conferirProjeto, dependeDeConferenciaManual } from "./conferencia.js";
 import { gravarEntrega, type Resultado } from "./entrega.js";
+import {
+  ARQUIVO_RESPOSTAS,
+  type ArquivoDoProjeto,
+  type ConferenciasManuais,
+  dataDeHoje,
+  gravarProjeto,
+  lerConferenciasManuais,
+  lerProjeto,
+} from "./projeto.js";
 import { ARQUIVO_RELATORIO, contarSituacoes, gerarRelatorio } from "./relatorio.js";
-
-const ARQUIVO_RESPOSTAS = "seguranca.json";
+import { percorrerRoteiro } from "./roteiro.js";
 
 const FORMATOS_COM_ARQUIVO = (Object.keys(FORMATOS) as Formato[]).filter(
   (formato) => "arquivo" in FORMATOS[formato],
@@ -32,14 +40,32 @@ const MENSAGEM_DA_ENTREGA: Record<Resultado, (arquivo: string) => string> = {
 const require = createRequire(import.meta.url);
 const base = require("@alinhavo/regras/base.json") as Base;
 
-function lerRespostas(): Respostas {
-  if (!existsSync(ARQUIVO_RESPOSTAS)) {
+function lerOProjeto(): ArquivoDoProjeto & { conferenciasManuais: ConferenciasManuais } {
+  const projeto = lerProjeto(process.cwd(), base);
+  if (!projeto) {
     console.error(`Não achei o ${ARQUIVO_RESPOSTAS} nesta pasta. Rode "alinhavo init" primeiro.`);
     process.exit(1);
   }
-  const conteudo = JSON.parse(readFileSync(ARQUIVO_RESPOSTAS, "utf8")) as { respostas: Respostas };
-  validarRespostas(base, conteudo.respostas);
-  return conteudo.respostas;
+  return { ...projeto, conferenciasManuais: projeto.conferenciasManuais ?? {} };
+}
+
+/**
+ * Lê as respostas do roteiro linha a linha. O iterador guarda as linhas que
+ * chegam antes da pergunta, o que faz a entrada redirecionada de um arquivo
+ * funcionar igual à digitada.
+ */
+function entradaDoTerminal() {
+  const leitor = createInterface({ input: process.stdin, terminal: false });
+  const linhas = leitor[Symbol.asyncIterator]();
+  return {
+    async perguntar(texto: string): Promise<string | undefined> {
+      process.stdout.write(texto);
+      const { value, done } = await linhas.next();
+      if (!process.stdin.isTTY) process.stdout.write("\n");
+      return done ? undefined : value;
+    },
+    fechar: () => leitor.close(),
+  };
 }
 
 const programa = new Command()
@@ -68,7 +94,8 @@ programa
     const gravada = formato
       ? gravarEntrega(process.cwd(), gerarEntrega(base, respostas, formato as Formato))
       : undefined;
-    writeFileSync(ARQUIVO_RESPOSTAS, `${JSON.stringify({ versao, respostas }, null, 2)}\n`);
+    const conferenciasManuais = lerConferenciasManuais(process.cwd());
+    gravarProjeto(process.cwd(), { versao, respostas, conferenciasManuais });
     const total = gerarRequisitos(base, respostas).length;
     console.log(
       `Respostas salvas em ${ARQUIVO_RESPOSTAS}. Seu app tem ${total} requisitos para cumprir.`,
@@ -84,8 +111,9 @@ programa
     "falha também quando uma verificação não pôde rodar, como os testes de acesso com o banco parado",
   )
   .action(async (opcoes: { estrito?: boolean }) => {
+    const { respostas, conferenciasManuais } = lerOProjeto();
     const { situacoes, problemasNoCodigo, problemasDeAcesso, acessoNaoConferido } =
-      await conferirProjeto(process.cwd(), base, lerRespostas());
+      await conferirProjeto(process.cwd(), base, respostas, conferenciasManuais);
 
     const largura = Math.max(...situacoes.map(({ situacao }) => situacao.length)) + 2;
     const larguraId = Math.max(...situacoes.map(({ requisito }) => requisito.id.length));
@@ -121,11 +149,43 @@ programa
       process.exitCode = 1;
     }
 
+    const faltaFazer = situacoes.filter(({ situacao }) => situacao === "falta fazer").length;
+    if (faltaFazer > 0) {
+      console.log(`\n${faltaFazer} requisito(s) marcados como falta fazer no roteiro guiado.`);
+    }
     const restantes = situacoes.filter(({ situacao }) => situacao === "a conferir").length;
     if (restantes > 0) {
       console.log(
-        `\n${restantes} requisito(s) ainda sem verificação automática. Ela está em construção.`,
+        `\n${restantes} requisito(s) ainda precisam ser conferidos à mão. Rode "npx alinhavo roteiro" para passar por eles.`,
       );
+    }
+  });
+
+programa
+  .command("roteiro")
+  .description(
+    "Passa pelos requisitos que dependem de conferência manual e guarda o que você marcar.",
+  )
+  .option("--tudo", "passa também pelos requisitos que já foram conferidos")
+  .action(async (opcoes: { tudo?: boolean }) => {
+    const projeto = lerOProjeto();
+    const requisitos = gerarRequisitos(base, projeto.respostas).filter((r) =>
+      dependeDeConferenciaManual(r.id),
+    );
+    const entrada = entradaDoTerminal();
+    try {
+      await percorrerRoteiro({
+        requisitos,
+        marcacoes: projeto.conferenciasManuais,
+        tudo: opcoes.tudo ?? false,
+        hoje: dataDeHoje(),
+        perguntar: entrada.perguntar,
+        escrever: (texto) => console.log(texto),
+        salvar: (conferenciasManuais) =>
+          gravarProjeto(process.cwd(), { ...projeto, conferenciasManuais }),
+      });
+    } finally {
+      entrada.fechar();
     }
   });
 
@@ -133,12 +193,12 @@ programa
   .command("relatorio")
   .description(`Roda a verificação e grava o ${ARQUIVO_RELATORIO} com o resultado.`)
   .action(async () => {
-    const respostas = lerRespostas();
-    const conferencia = await conferirProjeto(process.cwd(), base, respostas);
+    const { respostas, conferenciasManuais } = lerOProjeto();
+    const conferencia = await conferirProjeto(process.cwd(), base, respostas, conferenciasManuais);
     writeFileSync(ARQUIVO_RELATORIO, gerarRelatorio(base, respostas, conferencia, new Date()));
     const contagem = contarSituacoes(conferencia);
     console.log(
-      `Relatório gravado em ${ARQUIVO_RELATORIO}. Conferidos: ${contagem.conferido}. Falharam: ${contagem.falhou}. Não conferidos: ${contagem["não conferido"]}. A conferir: ${contagem["a conferir"]}.`,
+      `Relatório gravado em ${ARQUIVO_RELATORIO}. Conferidos: ${contagem.conferido}. Conferidos à mão: ${contagem["conferido à mão"]}. Falharam: ${contagem.falhou}. Falta fazer: ${contagem["falta fazer"]}. Não conferidos: ${contagem["não conferido"]}. A conferir: ${contagem["a conferir"]}.`,
     );
   });
 

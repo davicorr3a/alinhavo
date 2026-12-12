@@ -94,6 +94,28 @@ describe("relatório", () => {
     );
   });
 
+  it("mostra o que foi conferido à mão e o que ficou para fazer, com a data", () => {
+    const base_ = conferencia();
+    const situacoes = base_.situacoes.map((s) =>
+      s.requisito.id === "AUT-01"
+        ? { ...s, situacao: "conferido à mão" as const, data: "2026-12-08" }
+        : s.requisito.id === "AUT-02"
+          ? { ...s, situacao: "falta fazer" as const, data: "2026-12-07" }
+          : s,
+    );
+    const texto = gerarRelatorio(base, barbearia, { ...base_, situacoes }, data);
+    expect(texto).toContain("| Conferido à mão | 1 |");
+    expect(texto).toContain("| Falta fazer | 1 |");
+    expect(texto).toMatch(/\| AUT-01\. .+ \| conferido à mão em 08\/12\/2026 \|/);
+    const falhou = texto.slice(texto.indexOf("## O que falhou"), texto.indexOf("## O que falta"));
+    expect(falhou).toContain(
+      "### AUT-02. Senhas têm pelo menos 8 caracteres e não podem ser senhas vazadas\n\nMarcado como falta fazer no roteiro guiado em 7 de dezembro de 2026.\n\n> ",
+    );
+    const falta = texto.slice(texto.indexOf("## O que falta conferir"));
+    expect(falta).not.toContain("### AUT-01.");
+    expect(falta).toContain("npx alinhavo roteiro");
+  });
+
   it("sem problemas, não tem a seção do que falhou", () => {
     expect(gerarRelatorio(base, barbearia, conferencia(), data)).not.toContain("## O que falhou");
   });

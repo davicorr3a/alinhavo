@@ -121,19 +121,21 @@ $ npx alinhavo verificar
 
 Testes de acesso não conferidos: O projeto tem a pasta supabase, mas não tem o arquivo de configuração (supabase/config.toml ou config.jsonc). Ferramentas como o Bolt não incluem esse arquivo. Rode "supabase init" na pasta do projeto, depois "supabase start", e tente de novo.
 
-16 requisito(s) ainda sem verificação automática. Ela está em construção.
+16 requisito(s) ainda precisam ser conferidos à mão. Rode "npx alinhavo roteiro" para passar por eles.
 ```
 
-Essa saída é de um app real feito no Bolt, com a Row Level Security de uma tabela desligada de propósito. Cada regra aparece numa de quatro situações:
+Essa saída é de um app real feito no Bolt, com a Row Level Security de uma tabela desligada de propósito. Cada regra aparece numa destas situações:
 
 | Situação | O que quer dizer |
 | --- | --- |
 | conferido | A verificação automática rodou e não achou problema |
+| conferido à mão | Você marcou como feito no roteiro guiado |
 | falhou | Achou um problema, que vem com o arquivo, a linha e o pedido para colar na IA |
+| falta fazer | Você marcou como não feito no roteiro guiado |
 | não conferido | A verificação não pôde rodar, por exemplo com o banco parado. Não conta como aprovação |
-| a conferir | Ainda não tem verificação automática |
+| a conferir | Não tem verificação automática e ainda não passou pelo roteiro |
 
-Quando algo falha, copie o pedido, cole na ferramenta e rode a verificação de novo. O comando termina com erro sempre que alguma regra falha, o que serve para travar um deploy ou um pull request.
+Quando algo falha, copie o pedido, cole na ferramenta e rode a verificação de novo. O comando termina com erro sempre que alguma regra falha, o que serve para travar um deploy ou um pull request. O que você marcar como falta fazer no roteiro aparece na lista, mas não faz o comando terminar com erro.
 
 A verificação tem duas partes que rodam juntas. A primeira só lê os arquivos do projeto e funciona em qualquer computador. Ela procura chaves secretas em variáveis que vão para o navegador (como `VITE_` e `NEXT_PUBLIC_`) ou em arquivos que vão para o repositório, tabelas criadas sem Row Level Security nas migrações, regras do Firebase abertas para qualquer pessoa e versões do Next.js afetadas pela CVE-2025-29927. A segunda roda os testes de acesso no banco local do Supabase e precisa dele no ar (`npx supabase start`, que usa o Docker). Sem o banco, as regras de acesso saem como "não conferido", e a primeira parte roda do mesmo jeito.
 
@@ -156,7 +158,7 @@ Para ter o resultado num arquivo, rode na pasta do projeto:
 
 ```console
 $ npx alinhavo relatorio
-Relatório gravado em SEGURANCA.md. Conferidos: 2. Falharam: 1. Não conferidos: 1. A conferir: 16.
+Relatório gravado em SEGURANCA.md. Conferidos: 2. Conferidos à mão: 5. Falharam: 1. Falta fazer: 1. Não conferidos: 1. A conferir: 10.
 ```
 
 O comando roda a mesma verificação e grava o `SEGURANCA.md`. Ele tem a data da verificação e a versão da base de regras, a contagem por situação, a tabela com todos os requisitos do app, o que falhou com o arquivo, a linha e o pedido de correção, o que falta conferir com o jeito de conferir cada regra à mão e as respostas da entrevista. Como o `verificar`, ele nunca diz que o app está seguro.
@@ -184,6 +186,24 @@ Se o app estiver numa subpasta do repositório, informe a pasta com `with: { pas
 
 Parte das regras depende de olhar a configuração ou usar o app, como o limite de tentativas de login ou a página de privacidade. Para essas, o roteiro guiado diz o que olhar, regra por regra. Quando falta alguma coisa, ele mostra o pedido para colar na IA.
 
-![Roteiro guiado com duas regras conferidas e uma marcada como falta fazer](imagens/roteiro.png)
+No terminal, rode na pasta do projeto:
 
-Como na entrevista, as marcações ficam só no seu navegador.
+```console
+$ npx alinhavo roteiro
+13 requisito(s) para conferir à mão. Para cada um, responda s (está feito), n (falta fazer), p (pular) ou q (parar). As respostas ficam no seguranca.json.
+
+[2/13] AUT-01. Tentativas de entrar com senha errada têm limite (importante)
+Por quê: Sem limite, um robô testa milhares de senhas por minuto, começando pelas que já vazaram de outros sites.
+Como conferir: Confere que o login bloqueia ou atrasa depois de várias tentativas erradas, na configuração de autenticação ou numa função do servidor.
+Está feito? (s/n/p/q) n
+Pedido para colar na IA:
+   Limite as tentativas de login com senha errada por conta e por endereço IP, atrasando ou bloqueando por alguns minutos depois de algumas falhas. Use os limites de autenticação da plataforma (no Supabase, Auth > Rate Limits) em vez de contar tentativas no navegador.
+```
+
+Cada resposta é gravada na hora, com a data, no `seguranca.json`. Dá para parar no meio com `q` e continuar depois: da próxima vez, o roteiro passa só pelo que ainda não foi marcado como feito. Para passar por tudo de novo, por exemplo depois de uma mudança grande no app, use `npx alinhavo roteiro --tudo`. O `init` mantém as marcações quando grava respostas novas.
+
+As marcações aparecem no `verificar` e no relatório, com a data. Se a verificação automática acha um problema num requisito marcado como feito, vale o problema.
+
+No site, o mesmo roteiro fica na última tela. Lá, como na entrevista, as marcações ficam só no seu navegador.
+
+![Roteiro guiado com duas regras conferidas e uma marcada como falta fazer](imagens/roteiro.png)
