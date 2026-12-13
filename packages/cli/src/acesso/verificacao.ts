@@ -175,8 +175,16 @@ select '${REPETICAO_FIM}';`;
       })
       .join("\n");
   }
-  return { sql: `begin;\n${preparo}\n${corpo}\nrollback;\n`, envolvidos };
+  return { sql: `begin;\n${preparo}\n${PGTAP}\n${corpo}\nrollback;\n`, envolvidos };
 }
+
+/*
+ * O `supabase test db` liga o pgTAP antes de rodar os testes, e a documentação
+ * do Supabase ensina a escrever os testes sem essa linha. Sem ela aqui, um teste
+ * que passa no `supabase test db` pararia com "function plan(integer) does not
+ * exist". Fica dentro da transação, então o rollback desfaz.
+ */
+export const PGTAP = "create extension if not exists pgtap with schema extensions;";
 
 interface Rodada {
   arquivo: ArquivoDeTeste;

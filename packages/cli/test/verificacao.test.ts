@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Banco } from "../src/acesso/banco.js";
-import { type ArquivoDeTeste, verificarAcesso } from "../src/acesso/verificacao.js";
+import { type ArquivoDeTeste, PGTAP, verificarAcesso } from "../src/acesso/verificacao.js";
 
 type Rodada = "normal" | "sem-rls" | "sem-politicas";
 
@@ -85,6 +85,18 @@ describe("verificarAcesso", () => {
     for (const sql of execucoes) {
       expect(sql.startsWith("begin;")).toBe(true);
       expect(sql.trimEnd().endsWith("rollback;")).toBe(true);
+    }
+  });
+
+  it("liga o pgTAP antes do teste, como o supabase test db", async () => {
+    const banco = bancoFalso(["agendamentos|true|true"], {
+      normal: [`ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`],
+    });
+    await verificarAcesso(banco, [arquivo]);
+    const execucoes = banco.sqls.filter((sql) => !sql.includes("pg_constraint"));
+    for (const sql of execucoes) {
+      expect(sql.indexOf(PGTAP)).toBeGreaterThan(0);
+      expect(sql.indexOf(PGTAP)).toBeLessThan(sql.indexOf(arquivo.sql.split("\n")[1] as string));
     }
   });
 
