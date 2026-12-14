@@ -64,6 +64,8 @@ select c.relname || '|' || c.relrowsecurity || '|' || (
     select 1 from pg_attrdef d
     where d.adrelid = c.oid and pg_get_expr(d.adbin, d.adrelid) like '%auth.uid()%'
   )
+) || '|' || exists (
+  select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
 )
 from pg_class c
 join pg_namespace n on n.oid = c.relnamespace
@@ -72,16 +74,30 @@ where n.nspname = 'public' and c.relkind in ('r', 'p');
 
 interface Tabela extends TabelaComDono {
   dono: boolean;
+  politicas: boolean;
 }
 
 function lerTabelas(saida: string): Tabela[] {
   return saida
     .split(/\r?\n/)
     .map((linha) => linha.trim().split("|"))
-    .filter((partes) => partes.length === 3 && partes[0])
-    .map(([nome = "", rls, dono]) => ({ nome, rls: rls === "true", dono: dono === "true" }))
+    .filter((partes) => (partes.length === 3 || partes.length === 4) && partes[0])
+    .map(([nome = "", rls, dono, politicas = "true"]) => ({
+      nome,
+      rls: rls === "true",
+      dono: dono === "true",
+      politicas: politicas === "true",
+    }))
     .sort((a, b) => a.nome.localeCompare(b.nome));
 }
+
+/*
+ * Tabela sem dono, com RLS e sem política nenhuma fica fechada para quem usa a
+ * API: só funções do banco a usam (um código de acesso, um limite de envios).
+ * Não existe teste "permitido" honesto para ela, então só o "negado" é pedido.
+ */
+const fechada = (tabela: Tabela | undefined) =>
+  tabela?.rls === true && !tabela.politicas && !tabela.dono;
 
 const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
 
@@ -213,6 +229,9 @@ const SO_AS_PROPRIAS =
 const pedidoDeTestes = (tabela: string) =>
   `Crie em supabase/tests um teste pgTAP para a tabela ${tabela} que entra como um usuário (set local role authenticated e request.jwt.claims) e confere duas coisas: o que ele consegue fazer com as próprias linhas e o que ele não consegue fazer com as linhas de outro usuário. Comece a descrição de cada asserção com "alinhavo: ${tabela} permitido" ou "alinhavo: ${tabela} negado", seguido do que ela confere, escrita como texto fixo entre aspas simples. Precisa existir pelo menos uma asserção de cada tipo, e cada uma tem que falhar se a regra de acesso for removida. ${DENTRO_DA_ASSERCAO} ${SO_AS_PROPRIAS}`;
 
+const pedidoDeTestesDeFechada = (tabela: string) =>
+  `A tabela ${tabela} não tem nenhuma política de acesso, então só funções do banco a usam. Crie em supabase/tests um teste pgTAP que entra como um usuário (set local role authenticated e request.jwt.claims) e como visitante (set local role anon) e confere que nenhum dos dois lê, cria, altera ou apaga linhas dela. Comece a descrição de cada asserção com "alinhavo: ${tabela} negado", seguido do que ela confere, escrita como texto fixo entre aspas simples. Cada asserção tem que falhar se a Row Level Security da tabela for desligada. ${DENTRO_DA_ASSERCAO}`;
+
 function problemaDaMutacao(
   caso: Caso,
   assercao: Assercao,
@@ -337,15 +356,20 @@ export async function verificarAcesso(
     const permitidas = marcadas("permitido");
     const negadas = marcadas("negado");
 
+    const semPermitido = fechada(todas.find((t) => t.nome === tabela.nome));
     const faltam = [
-      permitidas.length === 0 && '"permitido" (o dono consegue usar os próprios dados)',
+      permitidas.length === 0 &&
+        !semPermitido &&
+        '"permitido" (o dono consegue usar os próprios dados)',
       negadas.length === 0 && '"negado" (outra pessoa não consegue)',
     ].filter(Boolean);
     if (faltam.length > 0) {
       problemas.push({
         tabela: tabela.nome,
         mensagem: `A tabela ${tabela.nome} não tem teste do caso ${faltam.join(" nem do caso ")}.`,
-        pedidoDeCorrecao: pedidoDeTestes(tabela.nome),
+        pedidoDeCorrecao: semPermitido
+          ? pedidoDeTestesDeFechada(tabela.nome)
+          : pedidoDeTestes(tabela.nome),
       });
     }
 
@@ -353,10 +377,9 @@ export async function verificarAcesso(
     if (!tabela.rls) continue;
 
     const confirmadas: Assercao[] = [];
-    const mutacoes: [Mutacao, Caso, typeof negadas][] = [
-      ["sem-rls", "negado", negadas],
-      ["sem-politicas", "permitido", permitidas],
-    ];
+    // Tirar as políticas de uma tabela que não tem nenhuma não muda nada.
+    const mutacoes: [Mutacao, Caso, typeof negadas][] = [["sem-rls", "negado", negadas]];
+    if (!semPermitido) mutacoes.push(["sem-politicas", "permitido", permitidas]);
     for (const [mutacao, caso, lista] of mutacoes) {
       const passaram = lista.filter(({ assercao }) => assercao.ok);
       const arquivosEnvolvidos = [...new Set(passaram.map(({ rodada }) => rodada.arquivo))];

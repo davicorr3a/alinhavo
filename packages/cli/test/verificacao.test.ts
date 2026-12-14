@@ -346,6 +346,54 @@ describe("verificarAcesso", () => {
     ]);
   });
 
+  it("em tabela sem dono e sem política nenhuma, só o caso negado é exigido", async () => {
+    const TOKEN = "alinhavo: tokens negado, ninguém lê os códigos";
+    const banco = bancoFalso(["agendamentos|true|true|true", "tokens|true|false|false"], {
+      normal: [`ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`, `ok 3 - ${TOKEN}`],
+      "sem-rls": [`not ok 1 - ${PERMITIDO}`, `not ok 2 - ${NEGADO}`, `not ok 3 - ${TOKEN}`],
+      "sem-politicas": [`not ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`, `ok 3 - ${TOKEN}`],
+    });
+
+    const { tabelas, problemas, conferidas } = await verificarAcesso(banco, [
+      arquivoCom(PERMITIDO, NEGADO, TOKEN),
+    ]);
+
+    expect(tabelas.map((t) => t.nome)).toEqual(["agendamentos", "tokens"]);
+    expect(problemas).toEqual([]);
+    expect(conferidas.get("tokens")?.map((a) => a.descricao)).toEqual([TOKEN]);
+  });
+
+  it("em tabela fechada sem teste negado, pede só o negado", async () => {
+    const banco = bancoFalso(["agendamentos|true|true|true", "tokens|true|false|false"], {
+      normal: [`ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`, "ok 3 - alinhavo: tokens permitido, x"],
+      "sem-rls": [`not ok 1 - ${PERMITIDO}`, `not ok 2 - ${NEGADO}`],
+      "sem-politicas": [`not ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`],
+    });
+
+    const { problemas } = await verificarAcesso(banco, [
+      arquivoCom(PERMITIDO, NEGADO, "alinhavo: tokens permitido, x"),
+    ]);
+
+    expect(problemas.map((p) => p.mensagem)).toEqual([
+      'A tabela tokens não tem teste do caso "negado" (outra pessoa não consegue).',
+    ]);
+    expect(problemas[0]?.pedidoDeCorrecao).toContain("não tem nenhuma política de acesso");
+    expect(problemas[0]?.pedidoDeCorrecao).not.toContain("permitido");
+  });
+
+  it("tabela com dono continua exigindo o caso permitido, mesmo sem política", async () => {
+    const banco = bancoFalso(["agendamentos|true|true|false"], {
+      normal: [`ok 1 - ${NEGADO}`],
+      "sem-rls": [`not ok 1 - ${NEGADO}`],
+    });
+
+    const { problemas } = await verificarAcesso(banco, [arquivoCom(NEGADO)]);
+
+    expect(problemas.map((p) => p.mensagem)).toEqual([
+      'A tabela agendamentos não tem teste do caso "permitido" (o dono consegue usar os próprios dados).',
+    ]);
+  });
+
   it("acusa marcação de tabela que não existe", async () => {
     const banco = bancoFalso(["agendamentos|true|true"], {
       normal: [`ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`, "ok 3 - alinhavo: agendamento negado, x"],
