@@ -207,8 +207,11 @@ function chaves(assercoes: Assercao[]): Map<string, Assercao> {
 const DENTRO_DA_ASSERCAO =
   "A tentativa de acesso precisa acontecer dentro da própria asserção: use throws_ok para o que deve ser bloqueado e, para update e delete, is() sobre um with ... returning que conta as linhas afetadas. Não faça a tentativa num comando solto antes da asserção.";
 
+const SO_AS_PROPRIAS =
+  "O banco pode já ter outros dados: confira só as linhas que o próprio teste criou, e não o total da tabela.";
+
 const pedidoDeTestes = (tabela: string) =>
-  `Crie em supabase/tests um teste pgTAP para a tabela ${tabela} que entra como um usuário (set local role authenticated e request.jwt.claims) e confere duas coisas: o que ele consegue fazer com as próprias linhas e o que ele não consegue fazer com as linhas de outro usuário. Comece a descrição de cada asserção com "alinhavo: ${tabela} permitido" ou "alinhavo: ${tabela} negado", seguido do que ela confere, escrita como texto fixo entre aspas simples. Precisa existir pelo menos uma asserção de cada tipo, e cada uma tem que falhar se a regra de acesso for removida. ${DENTRO_DA_ASSERCAO}`;
+  `Crie em supabase/tests um teste pgTAP para a tabela ${tabela} que entra como um usuário (set local role authenticated e request.jwt.claims) e confere duas coisas: o que ele consegue fazer com as próprias linhas e o que ele não consegue fazer com as linhas de outro usuário. Comece a descrição de cada asserção com "alinhavo: ${tabela} permitido" ou "alinhavo: ${tabela} negado", seguido do que ela confere, escrita como texto fixo entre aspas simples. Precisa existir pelo menos uma asserção de cada tipo, e cada uma tem que falhar se a regra de acesso for removida. ${DENTRO_DA_ASSERCAO} ${SO_AS_PROPRIAS}`;
 
 function problemaDaMutacao(
   caso: Caso,
@@ -301,7 +304,7 @@ export async function verificarAcesso(
       problemas.push({
         ...(tabela && { tabela }),
         mensagem: `O teste "${assercao.descricao}" falhou.`,
-        pedidoDeCorrecao: `O teste "${assercao.descricao}" em ${arquivo.caminho} falha ao rodar no banco. Descubra se o erro está na política de acesso${tabela ? ` da tabela ${tabela}` : ""} ou no teste e corrija. Não apague nem afrouxe o teste só para ele passar.`,
+        pedidoDeCorrecao: `O teste "${assercao.descricao}" em ${arquivo.caminho} falha ao rodar no banco. Descubra se o erro está na política de acesso${tabela ? ` da tabela ${tabela}` : ""} ou no teste e corrija. Se o teste conta todas as linhas da tabela, ele quebra quando o banco já tem dados: conte só as linhas que ele mesmo criou. Não apague nem afrouxe o teste só para ele passar.`,
       });
     }
   }
