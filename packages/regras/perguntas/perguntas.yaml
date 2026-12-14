@@ -19,7 +19,7 @@
 
 - id: contas
   texto: As pessoas vão criar uma conta e entrar no app?
-  ajuda: Vale qualquer forma de entrar, com senha, link no e-mail ou conta do Google. Se só uma parte das pessoas entra (por exemplo, a equipe), a resposta é sim.
+  ajuda: Vale qualquer forma de entrar, com senha, link no e-mail ou conta do Google. Se só uma parte das pessoas entra, como a equipe ou só você para ver os pedidos ou inscritos, a resposta é sim.
   porque: Quando existe conta, cada pessoa só pode ver e mudar o que é dela, e isso precisa ser garantido no banco, não na tela.
   opcoes:
     - id: sim
