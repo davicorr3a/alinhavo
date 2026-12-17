@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" fill="none">
+  <title>Alinhavo</title>
+  <rect width="30" height="30" rx="6" fill="#2a43c6" />
+  <path d="M5 20c4-7 9-10 18-9" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="3.5 4.5" />
+  <circle cx="24" cy="11" r="2.5" fill="#fff" />
+</svg>
