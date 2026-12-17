@@ -1,7 +1,6 @@
 "use client";
 
 import { dependeDeConferenciaManual, FORMATOS, gerarRequisitos } from "@alinhavo/motor";
-import Link from "next/link";
 import { EtiquetaDeConferencia, Fontes } from "../componentes/Regra";
 import { SemRespostas } from "../componentes/SemRespostas";
 import { base } from "../lib/base";
@@ -36,9 +35,9 @@ export function Regras() {
             ou da LGPD. Na dúvida, mais cuidado: toda resposta "Não sei" manteve a regra.
           </p>
         </div>
-        <Link href={linkPara("/entrega/", estado)} className="botao">
+        <a href={linkPara("/entrega/", estado)} className="botao">
           Levar para {destino}
-        </Link>
+        </a>
       </div>
       <p className="miudo">
         A verificação confere sozinha {automaticas} delas. As outras{" "}
@@ -79,12 +78,12 @@ export function Regras() {
       })}
 
       <div className="acoes">
-        <Link href={linkPara("/entrega/", estado)} className="botao">
+        <a href={linkPara("/entrega/", estado)} className="botao">
           Levar para {destino}
-        </Link>
-        <Link href={linkPara("/resumo/", estado)} className="botao-secundario">
+        </a>
+        <a href={linkPara("/resumo/", estado)} className="botao-secundario">
           Revisar as respostas
-        </Link>
+        </a>
       </div>
     </main>
   );

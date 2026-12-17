@@ -85,9 +85,9 @@ export function Ferramenta() {
         <Link href="/" className="botao-secundario">
           Voltar
         </Link>
-        <Link href={linkPara("/entrevista/", estado)} className="botao">
+        <a href={linkPara("/entrevista/", estado)} className="botao">
           Ir para as perguntas
-        </Link>
+        </a>
       </div>
     </main>
   );

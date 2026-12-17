@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { linkPara, useEstado } from "../lib/useEstado";
 
 const SAIDA = `$ npx alinhavo verificar
@@ -108,9 +107,9 @@ export function Conferir() {
             que o app está seguro.
           </p>
           <div className="acoes">
-            <Link href={linkPara("/roteiro/", estado)} className="botao-secundario">
+            <a href={linkPara("/roteiro/", estado)} className="botao-secundario">
               Abrir o roteiro guiado
-            </Link>
+            </a>
           </div>
         </section>
       </div>

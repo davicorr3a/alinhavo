@@ -1,7 +1,6 @@
 "use client";
 
 import { descreverRespostas, gerarRequisitos } from "@alinhavo/motor";
-import Link from "next/link";
 import { BotaoCopiar } from "../componentes/BotaoCopiar";
 import { SemRespostas } from "../componentes/SemRespostas";
 import { base } from "../lib/base";
@@ -40,7 +39,7 @@ export function Resumo() {
             {visiveis.map((pergunta, i) => (
               <div key={pergunta.id} className="linha-resposta">
                 <p style={{ color: "var(--texto-2)" }}>{pergunta.texto}</p>
-                <Link href={linkPara("/entrevista/", estado, `p=${pergunta.id}`)}>Mudar</Link>
+                <a href={linkPara("/entrevista/", estado, `p=${pergunta.id}`)}>Mudar</a>
                 <p className="resposta">{descricoes[i]?.resposta}</p>
               </div>
             ))}
@@ -55,9 +54,9 @@ export function Resumo() {
               <span className="etiqueta importante">{porNivel.importante} importantes</span>
               <span className="etiqueta basico">{porNivel.basico} básicas</span>
             </div>
-            <Link href={linkPara("/regras/", estado)} className="botao">
+            <a href={linkPara("/regras/", estado)} className="botao">
               Ver as regras
-            </Link>
+            </a>
           </div>
           <div className="cartao">
             <h2 style={{ fontSize: 20, fontWeight: 600 }}>Guarde este link</h2>

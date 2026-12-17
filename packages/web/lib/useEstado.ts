@@ -48,7 +48,11 @@ export function useEstado() {
   return { estado, mudar };
 }
 
-/** O endereço de outra tela levando o estado junto. */
+/**
+ * O endereço de outra tela levando o estado junto. Use com `<a>`, e não com o
+ * Link do Next: quando uma versão nova do site entra no ar com a página aberta,
+ * o Link recarrega sem o fragmento, e as respostas se perdem.
+ */
 export function linkPara(caminho: string, estado: Estado | undefined, extra = ""): string {
   const fragmento = estado ? escreverEstado(estado, base) : "";
   const junto = [fragmento.replace(/^#/, ""), extra].filter(Boolean).join("&");

@@ -1,7 +1,6 @@
 "use client";
 
 import { codificarRespostas, type Formato, gerarEntrega, gerarRequisitos } from "@alinhavo/motor";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { BotaoBaixar, BotaoCopiar } from "../componentes/BotaoCopiar";
 import { SemRespostas } from "../componentes/SemRespostas";
@@ -138,7 +137,7 @@ export function Entrega() {
             {!entrega.arquivo && <p className="comando">{comando}</p>}
             <div className="acoes">
               {!entrega.arquivo && <BotaoCopiar texto={comando} rotulo="Copiar comando" />}
-              <Link href={linkPara("/conferir/", estado)}>Como funciona a verificação</Link>
+              <a href={linkPara("/conferir/", estado)}>Como funciona a verificação</a>
             </div>
           </div>
           <div className="cartao">
@@ -154,9 +153,9 @@ export function Entrega() {
               Parte das regras você confere olhando a configuração ou usando o app. O roteiro guiado
               diz o que olhar em cada uma.
             </p>
-            <Link href={linkPara("/roteiro/", estado)} className="botao-secundario">
+            <a href={linkPara("/roteiro/", estado)} className="botao-secundario">
               Abrir o roteiro guiado
-            </Link>
+            </a>
           </div>
         </aside>
       </div>

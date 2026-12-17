@@ -1,7 +1,6 @@
 "use client";
 
 import { dependeDeConferenciaManual, gerarRequisitos } from "@alinhavo/motor";
-import Link from "next/link";
 import { BotaoCopiar } from "../componentes/BotaoCopiar";
 import { EtiquetaDeNivel } from "../componentes/Regra";
 import { SemRespostas } from "../componentes/SemRespostas";
@@ -117,9 +116,9 @@ export function Roteiro() {
         <code className="mono">npx alinhavo roteiro</code> e guarda as marcações no seguranca.json.
       </p>
       <div className="acoes">
-        <Link href={linkPara("/regras/", estado)} className="botao-secundario">
+        <a href={linkPara("/regras/", estado)} className="botao-secundario">
           Voltar às regras
-        </Link>
+        </a>
       </div>
     </main>
   );

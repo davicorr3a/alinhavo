@@ -1,7 +1,6 @@
 "use client";
 
 import { NAO_SEI } from "@alinhavo/motor";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SemRespostas } from "../componentes/SemRespostas";
 import { base } from "../lib/base";
@@ -159,12 +158,12 @@ export function Entrevista() {
                 respostas.
               </p>
               <div className="acoes">
-                <Link href={linkPara("/regras/", estado)} className="botao">
+                <a href={linkPara("/regras/", estado)} className="botao">
                   Ver as regras
-                </Link>
-                <Link href={linkPara("/resumo/", estado)} className="botao-secundario">
+                </a>
+                <a href={linkPara("/resumo/", estado)} className="botao-secundario">
                   Revisar as respostas
-                </Link>
+                </a>
               </div>
               <div className="acoes">
                 <button
