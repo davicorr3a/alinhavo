@@ -24,7 +24,7 @@
     "node": ">=22.12"
   },
   "bin": {
-    "alinhavo": "./dist/index.js"
+    "alinhavo": "dist/index.js"
   },
   "files": [
     "dist"
