@@ -2,6 +2,8 @@
 
 Antes de pedir um app para a IA, descubra as regras de segurança que ele precisa ter. Depois, confira se ele cumpre.
 
+A entrevista está em [usealinhavo.vercel.app](https://usealinhavo.vercel.app), e a verificação roda com `npx alinhavo`.
+
 Hoje qualquer pessoa consegue colocar um app no ar descrevendo o que quer para o Lovable, Bolt, Cursor ou ferramentas do tipo. O problema é que essas ferramentas fazem o que foi pedido, e quase ninguém pede segurança, porque quem não é da área não sabe o que pedir. O resultado são apps repletos de vulnerabilidades. As pesquisas que motivaram o projeto estão em [docs/fundamentacao.md](docs/fundamentacao.md).
 
 O Alinhavo funciona em três passos. No site, a pessoa responde uma entrevista curta sobre o app que quer construir, em linguagem de negócio, sem termo técnico. As respostas viram uma lista de requisitos mínimos, cada um com o motivo, a fonte (OWASP ASVS, CWE ou LGPD) e um texto pronto para entregar à ferramenta que vai construir o app. Depois que o app existe, a verificação roda no projeto, pelo terminal ou no GitHub, e mostra o que foi cumprido, o que falta e o pedido exato para corrigir cada falha.
@@ -14,7 +16,7 @@ O Alinhavo não diz que um app está seguro. Ele confere um conjunto de requisit
 
 ## Estado do projeto
 
-Em desenvolvimento. A base de regras tem as 13 perguntas da entrevista e 39 requisitos, com as fontes conferidas no ASVS 5.0 e na lista da CWE. A verificação já roda pelo terminal, com `npx alinhavo`, e pela GitHub Action: lê o código atrás de chaves expostas, tabelas sem Row Level Security, colunas que guardam número de cartão e regras abertas do Firebase, e roda os testes de acesso do banco em projetos Supabase. Ela também acusa respostas da entrevista que o código contradiz, como um app que diz não ter contas e tem login. O que não dá para conferir de forma automática passa por um roteiro guiado no terminal, e o resultado pode ser gravado no `SEGURANCA.md`, com o que foi conferido, o que falhou e o que falta conferir. Ela foi testada com apps reais gerados pelo Lovable e pelo Bolt. O site da entrevista já funciona do começo ao fim, mas ainda não foi publicado num endereço. A primeira versão pública vai cobrir projetos em Next.js com Supabase e em Next.js ou React com Firebase.
+Em desenvolvimento. A base de regras tem as 13 perguntas da entrevista e 39 requisitos, com as fontes conferidas no ASVS 5.0 e na lista da CWE. A verificação já roda pelo terminal, com `npx alinhavo`, e pela GitHub Action: lê o código atrás de chaves expostas, tabelas sem Row Level Security, colunas que guardam número de cartão e regras abertas do Firebase, e roda os testes de acesso do banco em projetos Supabase. Ela também acusa respostas da entrevista que o código contradiz, como um app que diz não ter contas e tem login. O que não dá para conferir de forma automática passa por um roteiro guiado no terminal, e o resultado pode ser gravado no `SEGURANCA.md`, com o que foi conferido, o que falhou e o que falta conferir. Ela foi testada com apps reais gerados pelo Lovable e pelo Bolt. Por enquanto, o Alinhavo cobre projetos em Next.js com Supabase e em Next.js ou React com Firebase.
 
 O caminho inteiro, da entrevista à verificação, está no [manual de uso](docs/manual.md).
 

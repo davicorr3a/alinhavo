@@ -1,6 +1,6 @@
 {
   "name": "alinhavo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Define e confere os requisitos mínimos de segurança de um app web.",
   "type": "module",
   "license": "MIT AND CC-BY-SA-4.0",
@@ -9,7 +9,7 @@
     "url": "git+https://github.com/davicorr3a/alinhavo.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/davicorr3a/alinhavo#readme",
+  "homepage": "https://usealinhavo.vercel.app",
   "bugs": "https://github.com/davicorr3a/alinhavo/issues",
   "keywords": [
     "seguranca",

@@ -4,21 +4,9 @@ Este manual percorre o caminho inteiro do Alinhavo com um exemplo: uma barbearia
 
 ![Tela inicial do Alinhavo](imagens/inicio.png)
 
-## O que já funciona e o que ainda não
+## O que você precisa
 
-A verificação já funciona, pelo terminal e pela GitHub Action. O comando está no npm, então basta ter o Node 22.12 ou mais novo e rodar `npx alinhavo` na pasta do projeto, sem instalar nada antes.
-
-As imagens deste manual são do site. Ele ainda não foi publicado num endereço, então por enquanto a entrevista roda no seu computador, com o Node 22.18 ou mais novo e o pnpm:
-
-```bash
-git clone https://github.com/davicorr3a/alinhavo
-cd alinhavo
-pnpm install
-pnpm build
-pnpm --filter @alinhavo/web dev
-```
-
-Depois, abra http://localhost:3000. Sem o site, o arquivo de respostas pode ser escrito à mão. O formato está na seção sobre o `init`.
+Para a entrevista, só o navegador: ela fica em [usealinhavo.vercel.app](https://usealinhavo.vercel.app). Para a verificação no terminal, o Node 22.12 ou mais novo. O comando está no npm, então basta rodar `npx alinhavo` na pasta do projeto, sem instalar nada antes. Os testes de acesso do banco também precisam do Docker, como explica a seção sobre a verificação.
 
 ## A entrevista
 

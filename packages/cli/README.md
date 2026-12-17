@@ -2,7 +2,7 @@
 
 Linha de comando do [Alinhavo](https://github.com/davicorr3a/alinhavo), que ajuda quem constrói apps web com IA a definir e conferir os requisitos mínimos de segurança do app.
 
-O caminho começa na entrevista do site. Ele ainda não foi publicado num endereço, então por enquanto a entrevista roda no seu computador, como explica o [manual](https://github.com/davicorr3a/alinhavo/blob/main/docs/manual.md). No fim dela, o site mostra um comando com um código que guarda as suas respostas. A partir daí, tudo acontece na pasta do projeto:
+O caminho começa na entrevista, em [usealinhavo.vercel.app](https://usealinhavo.vercel.app). No fim dela, o site mostra um comando com um código que guarda as suas respostas. A partir daí, tudo acontece na pasta do projeto:
 
 ```bash
 npx alinhavo init <codigo>                    # grava as respostas em seguranca.json
