@@ -6,18 +6,19 @@ Este manual percorre o caminho inteiro do Alinhavo com um exemplo: uma barbearia
 
 ## O que já funciona e o que ainda não
 
-As imagens deste manual são do site. Ele ainda não foi publicado num endereço, então por enquanto a entrevista roda no seu computador: depois do `pnpm build` abaixo, rode `pnpm --filter @alinhavo/web dev` e abra http://localhost:3000. A verificação já funciona, pelo terminal e pela GitHub Action, mas o pacote ainda não está no npm. Até lá, onde o manual diz `npx alinhavo`, rode a CLI a partir deste repositório:
+A verificação já funciona, pelo terminal e pela GitHub Action. O comando está no npm, então basta ter o Node 22.12 ou mais novo e rodar `npx alinhavo` na pasta do projeto, sem instalar nada antes.
+
+As imagens deste manual são do site. Ele ainda não foi publicado num endereço, então por enquanto a entrevista roda no seu computador, com o Node 22.18 ou mais novo e o pnpm:
 
 ```bash
 git clone https://github.com/davicorr3a/alinhavo
 cd alinhavo
 pnpm install
 pnpm build
-# na pasta do seu projeto:
-node /caminho/para/alinhavo/packages/cli/dist/index.js verificar
+pnpm --filter @alinhavo/web dev
 ```
 
-Sem o site, o arquivo de respostas pode ser escrito à mão. O formato está na seção sobre o `init`.
+Depois, abra http://localhost:3000. Sem o site, o arquivo de respostas pode ser escrito à mão. O formato está na seção sobre o `init`.
 
 ## A entrevista
 

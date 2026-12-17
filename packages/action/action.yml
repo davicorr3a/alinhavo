@@ -5,6 +5,10 @@ inputs:
     description: Pasta do projeto, relativa à raiz do repositório.
     required: false
     default: "."
+  pacote:
+    description: Pacote da CLI que o npm instala. A CI do Alinhavo usa para testar o código antes de publicar.
+    required: false
+    default: alinhavo@0.1.0
 runs:
   using: composite
   steps:
@@ -15,18 +19,14 @@ runs:
         # do projeto e falha quando ele não tem arquivo de trava.
         package-manager-cache: false
 
-    # Enquanto o pacote não está no npm, a CLI é compilada a partir do código
-    # que o GitHub baixa junto com esta Action e instalada do mesmo pacote que
-    # iria para o npm, fora da pasta do projeto.
-    - name: Prepara o Alinhavo
+    # Instalado fora da pasta do projeto, para não mexer nas dependências dele
+    # nem usar uma configuração do npm que esteja lá.
+    - name: Instala o Alinhavo
       shell: bash
-      working-directory: ${{ github.action_path }}/../..
-      run: |
-        corepack enable
-        pnpm install --frozen-lockfile
-        pnpm --filter "alinhavo..." build
-        pnpm --filter alinhavo pack --pack-destination "$RUNNER_TEMP/alinhavo"
-        npm install --prefix "$RUNNER_TEMP/alinhavo" --no-audit --no-fund "$RUNNER_TEMP"/alinhavo/alinhavo-*.tgz
+      working-directory: ${{ runner.temp }}
+      env:
+        PACOTE: ${{ inputs.pacote }}
+      run: npm install --prefix "$RUNNER_TEMP/alinhavo" --no-audit --no-fund "$PACOTE"
 
     - name: Confere se o projeto usa Supabase
       id: projeto
