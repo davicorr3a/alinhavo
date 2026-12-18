@@ -407,4 +407,25 @@ describe("verificarAcesso", () => {
       "Os testes marcam a tabela agendamento, que não existe no schema public.",
     ]);
   });
+
+  it("acusa marcação de tabela de outro schema em vez de ignorá-la", async () => {
+    const banco = bancoFalso(["agendamentos|true|true"], {
+      normal: [
+        `ok 1 - ${PERMITIDO}`,
+        `ok 2 - ${NEGADO}`,
+        "ok 3 - alinhavo: storage.objects negado, Bia não baixa a foto da Ana",
+      ],
+      "sem-rls": [`not ok 1 - ${PERMITIDO}`, `not ok 2 - ${NEGADO}`],
+      "sem-politicas": [`not ok 1 - ${PERMITIDO}`, `ok 2 - ${NEGADO}`],
+    });
+
+    const { problemas } = await verificarAcesso(banco, [arquivo]);
+
+    expect(problemas.map((p) => p.mensagem)).toEqual([
+      "Os testes marcam a tabela storage.objects, mas a verificação só confere tabelas do schema public.",
+    ]);
+    expect(problemas[0]?.pedidoDeCorrecao).toContain(
+      'Tire o "alinhavo: storage.objects permitido"',
+    );
+  });
 });

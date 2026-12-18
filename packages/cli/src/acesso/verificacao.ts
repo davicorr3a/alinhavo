@@ -332,11 +332,17 @@ export async function verificarAcesso(
     normais.flatMap((r) => r.assercoes.flatMap((a) => (a.marcacao ? [a.marcacao.tabela] : []))),
   );
   for (const nome of marcadasNosTestes) {
-    if (!todas.some((t) => t.nome === nome)) {
+    if (nome.includes(".")) {
+      problemas.push({
+        tabela: nome,
+        mensagem: `Os testes marcam a tabela ${nome}, mas a verificação só confere tabelas do schema public.`,
+        pedidoDeCorrecao: `Os testes em supabase/tests usam "alinhavo: ${nome}" na descrição. Só as tabelas do schema public levam essa marcação. Tire o "alinhavo: ${nome} permitido" ou "negado" do começo dessas descrições e deixe as asserções como estão: elas continuam valendo no supabase test db.`,
+      });
+    } else if (!todas.some((t) => t.nome === nome)) {
       problemas.push({
         tabela: nome,
         mensagem: `Os testes marcam a tabela ${nome}, que não existe no schema public.`,
-        pedidoDeCorrecao: `Os testes em supabase/tests usam "alinhavo: ${nome}" na descrição, mas não existe tabela public.${nome}. Corrija o nome na marcação para o nome real da tabela.`,
+        pedidoDeCorrecao: `Os testes em supabase/tests usam "alinhavo: ${nome}" na descrição, mas não existe tabela public.${nome}. Se o nome está errado, corrija para o nome real da tabela. Se a tabela é de outro schema, como a storage.objects dos arquivos, tire o "alinhavo:" dessas descrições: só as tabelas do schema public levam a marcação, e as asserções continuam valendo sem ela.`,
       });
     }
   }

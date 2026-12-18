@@ -12,17 +12,26 @@ export interface Assercao {
 }
 
 const LINHA_TAP = /^(not )?ok \d+(?: - (.*?))?(?: # .*)?$/;
-const MARCACAO = /^alinhavo:\s*(?:public\.)?([A-Za-z_]\w*)\s+(permitido|negado)\b/i;
+const MARCACAO = /^alinhavo:\s*(?:([A-Za-z_]\w*)\.)?([A-Za-z_]\w*)\s+(permitido|negado)\b/i;
 
 /**
  * A marcação fica na descrição da asserção, e não num comentário do SQL,
  * porque assim ela aparece na saída do pgTAP junto com o resultado. Cada
  * marcação corresponde a exatamente uma asserção.
+ *
+ * Tabela de outro schema (como storage.objects) fica com o nome completo, que
+ * nunca coincide com uma tabela do public: assim a verificação acusa a
+ * marcação em vez de ignorá-la sem avisar.
  */
 export function lerMarcacao(descricao: string): Marcacao | undefined {
   const achado = MARCACAO.exec(descricao.trim());
-  if (!achado?.[1] || !achado[2]) return undefined;
-  return { tabela: achado[1].toLowerCase(), caso: achado[2].toLowerCase() as Caso };
+  if (!achado?.[2] || !achado[3]) return undefined;
+  const schema = achado[1]?.toLowerCase();
+  const nome = achado[2].toLowerCase();
+  return {
+    tabela: schema && schema !== "public" ? `${schema}.${nome}` : nome,
+    caso: achado[3].toLowerCase() as Caso,
+  };
 }
 
 export function lerTap(saida: string): Assercao[] {

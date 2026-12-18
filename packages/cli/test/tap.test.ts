@@ -16,6 +16,13 @@ describe("lerMarcacao", () => {
     });
   });
 
+  it("guarda o nome completo de tabela de outro schema", () => {
+    expect(lerMarcacao("alinhavo: storage.objects negado, Bia não baixa a foto da Ana")).toEqual({
+      tabela: "storage.objects",
+      caso: "negado",
+    });
+  });
+
   it("ignora descrições sem marcação ou com caso desconhecido", () => {
     expect(lerMarcacao("Ana vê o próprio agendamento")).toBeUndefined();
     expect(lerMarcacao("alinhavo: agendamentos talvez")).toBeUndefined();
