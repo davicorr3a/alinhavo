@@ -1,5 +1,11 @@
 import { createRequire } from "node:module";
-import { type Base, codificarRespostas, gerarRequisitos, type Respostas } from "@alinhavo/motor";
+import {
+  type Base,
+  CONFERIDO_POR,
+  codificarRespostas,
+  gerarRequisitos,
+  type Respostas,
+} from "@alinhavo/motor";
 import { describe, expect, it } from "vitest";
 import type { Conferencia, Situacao } from "../src/conferencia.js";
 import { procurarDivergencias } from "../src/divergencia/index.js";
@@ -64,6 +70,24 @@ describe("relatório", () => {
       expect(texto).toMatch(
         new RegExp(`\\| ${r.id}\\. .+ \\| ${SITUACAO[r.id] ?? "a conferir"} \\|`),
       );
+    }
+  });
+
+  it("diz como cada requisito é conferido hoje, e não a camada prevista", () => {
+    const texto = gerarRelatorio(base, barbearia, conferencia(), data);
+    const requisitos = gerarRequisitos(base, barbearia);
+    const previstosForaDoRoteiro = requisitos.filter(
+      (r) => r.verificacao.camada !== "guiada" && !Object.hasOwn(CONFERIDO_POR, r.id),
+    );
+    expect(previstosForaDoRoteiro.length).toBeGreaterThan(0);
+    for (const r of requisitos) {
+      const como =
+        CONFERIDO_POR[r.id] === "acesso"
+          ? "testes de acesso do banco"
+          : CONFERIDO_POR[r.id] === "codigo"
+            ? "checagem no código"
+            : "roteiro guiado";
+      expect(texto).toMatch(new RegExp(`\\| ${r.id}\\. .+ \\| ${como} \\|`));
     }
   });
 

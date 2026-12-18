@@ -1,6 +1,6 @@
 import {
   type Base,
-  type Camada,
+  CONFERIDO_POR,
   descreverRespostas,
   type Nivel,
   type Respostas,
@@ -17,11 +17,13 @@ const NIVEL: Record<Nivel, string> = {
   basico: "básico",
 };
 
-const COMO_E_CONFERIDO: Record<Camada, string> = {
-  codigo: "checagem no código",
-  "testes-de-acesso": "testes de acesso do banco",
-  divergencia: "comparação entre o código e as respostas",
-  guiada: "roteiro guiado",
+// Diz como o requisito é conferido hoje, e não a camada prevista para ele:
+// o que a verificação automática não cobre por inteiro vai para o roteiro.
+const comoEConferido = (id: string) => {
+  const parte = CONFERIDO_POR[id];
+  if (parte === "acesso") return "testes de acesso do banco";
+  if (parte === "codigo") return "checagem no código";
+  return "roteiro guiado";
 };
 
 const SITUACOES: Situacao[] = [
@@ -106,7 +108,7 @@ export function gerarRelatorio(
       "| --- | --- | --- | --- |",
       ...conferencia.situacoes.map(
         ({ requisito: r, situacao, data }) =>
-          `| ${r.id}. ${celula(r.titulo)} | ${NIVEL[r.nivel]} | ${situacao}${data ? ` em ${dataDoArquivo(data).toLocaleDateString("pt-BR")}` : ""} | ${COMO_E_CONFERIDO[r.verificacao.camada]} |`,
+          `| ${r.id}. ${celula(r.titulo)} | ${NIVEL[r.nivel]} | ${situacao}${data ? ` em ${dataDoArquivo(data).toLocaleDateString("pt-BR")}` : ""} | ${comoEConferido(r.id)} |`,
       ),
     ].join("\n"),
   );
