@@ -106,10 +106,8 @@ export function Entrega() {
             ))}
           </ol>
           {entrega.arquivo && (
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <p className="comando" style={{ flex: 1 }}>
-                {comando}
-              </p>
+            <div className="linha-comando">
+              <p className="comando">{comando}</p>
               <BotaoCopiar texto={comando} rotulo="Copiar comando" classe="botao" />
             </div>
           )}

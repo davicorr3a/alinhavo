@@ -641,6 +641,19 @@ details.porque p {
   padding-top: 32px;
 }
 
+/* No celular o botão vai para baixo do comando, que fica com a largura toda. */
+.linha-comando {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.linha-comando .comando {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
 @media (max-width: 640px) {
   .conteudo,
   .cabecalho {
