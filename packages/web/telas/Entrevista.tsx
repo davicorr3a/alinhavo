@@ -28,11 +28,16 @@ export function Entrevista() {
   const { estado, mudar } = useEstado();
   const [atual, setAtual] = useState<string>();
   const [novas, setNovas] = useState<string[]>([]);
+  // Quem veio do "Mudar" do resumo já respondeu o resto: depois da resposta,
+  // a entrevista só passa pelas perguntas que ficaram sem resposta.
+  const [doResumo, setDoResumo] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (estado && atual === undefined) {
-      setAtual(perguntaDoEndereco() ?? ondeParou(base, estado.respostas) ?? FIM);
+      const pedida = perguntaDoEndereco();
+      setDoResumo(pedida !== undefined);
+      setAtual(pedida ?? ondeParou(base, estado.respostas) ?? FIM);
     }
   }, [estado, atual]);
 
@@ -75,7 +80,11 @@ export function Entrevista() {
         .filter((id) => !antes.has(id)),
     );
     mudar({ ...estado, respostas: novasRespostas });
-    setAtual(proximaPergunta(base, novasRespostas, pergunta.id) ?? FIM);
+    setAtual(
+      (doResumo
+        ? ondeParou(base, novasRespostas)
+        : proximaPergunta(base, novasRespostas, pergunta.id)) ?? FIM,
+    );
   };
 
   const voltar = () => {
