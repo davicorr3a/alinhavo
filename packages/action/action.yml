@@ -2,11 +2,11 @@ name: Alinhavo
 description: Checks the minimum security requirements of the project on every change.
 inputs:
   pasta:
-    description: Pasta do projeto, relativa à raiz do repositório.
+    description: Project folder, relative to the repository root (pasta do projeto).
     required: false
     default: "."
   pacote:
-    description: Pacote da CLI que o npm instala. A CI do Alinhavo usa para testar o código antes de publicar.
+    description: CLI package that npm installs. The Alinhavo CI uses it to test the code before publishing.
     required: false
     default: alinhavo@0.1.0
 runs:
