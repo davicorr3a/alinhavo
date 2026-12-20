@@ -1,5 +1,7 @@
 # Exemplo: agendamento com Supabase
 
+[Read in English](README.en.md)
+
 Um app de agendamento reduzido ao banco: uma tabela de serviços, pública, e uma de agendamentos, em que cada linha pertence a quem marcou. É o tipo de estrutura que uma ferramenta de IA gera quando alguém pede "um app para meus clientes marcarem horário". Serve para testar a verificação dos testes de acesso (requisitos AC-01 e AC-02).
 
 ## Como a verificação confere os testes de acesso
@@ -37,7 +39,7 @@ select is_empty(
 );
 ```
 
-O formato é `alinhavo: <tabela> permitido` ou `alinhavo: <tabela> negado`, seguido de qualquer texto. Toda tabela que referencia `auth.users` precisa de pelo menos uma asserção de cada tipo. A marcação fica na descrição, e não num comentário, porque assim ela aparece na saída do pgTAP junto com o resultado.
+O formato é `alinhavo: <tabela> permitido` ou `alinhavo: <tabela> negado`, seguido de qualquer texto. Em inglês, `allowed` e `denied` valem o mesmo. Toda tabela que referencia `auth.users` precisa de pelo menos uma asserção de cada tipo. A marcação fica na descrição, e não num comentário, porque assim ela aparece na saída do pgTAP junto com o resultado.
 
 ## Rodando
 

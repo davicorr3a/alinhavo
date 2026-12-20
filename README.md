@@ -1,44 +1,50 @@
 # Alinhavo
 
-Antes de pedir um app para a IA, descubra as regras de segurança que ele precisa ter. Depois, confira se ele cumpre.
+[Leia em português](README.pt-BR.md)
 
-A entrevista está em [usealinhavo.vercel.app](https://usealinhavo.vercel.app), e a verificação roda com `npx alinhavo`.
+Before you ask AI to build an app, find out which security rules it needs. Then check whether it follows them.
 
-Hoje qualquer pessoa consegue colocar um app no ar descrevendo o que quer para o Lovable, Bolt, Cursor ou ferramentas do tipo. O problema é que essas ferramentas fazem o que foi pedido, e quase ninguém pede segurança, porque quem não é da área não sabe o que pedir. O resultado são apps repletos de vulnerabilidades. As pesquisas que motivaram o projeto estão em [docs/fundamentacao.md](docs/fundamentacao.md).
+The interview is at [usealinhavo.vercel.app/en](https://usealinhavo.vercel.app/en/), and the check runs with `npx alinhavo`.
 
-O Alinhavo funciona em três passos. No site, a pessoa responde uma entrevista curta sobre o app que quer construir, em linguagem de negócio, sem termo técnico. As respostas viram uma lista de requisitos mínimos, cada um com o motivo, a fonte (OWASP ASVS, CWE ou LGPD) e um texto pronto para entregar à ferramenta que vai construir o app. Depois que o app existe, a verificação roda no projeto, pelo terminal ou no GitHub, e mostra o que foi cumprido, o que falta e o pedido exato para corrigir cada falha.
+Today anyone can put an app online by describing what they want to Lovable, Bolt, Cursor or similar tools. The problem is that these tools do what they are asked, and almost nobody asks for security, because people outside the field don't know what to ask for. The result is apps full of vulnerabilities. The research behind the project is in [docs/en/rationale.md](docs/en/rationale.md).
 
-O nome vem da costura. Alinhavo é o ponto provisório que marca por onde a costura definitiva vai passar. A entrevista faz esse papel antes de construir, e a verificação confere se a costura seguiu a marcação.
+Alinhavo works in three steps. On the site, the person answers a short interview about the app they want to build, in business language, with no technical terms. The answers become a list of minimum requirements, each with the reason, the source (OWASP ASVS, CWE or LGPD, Brazil's data protection law) and a text ready to hand to the tool that will build the app. Once the app exists, the check runs in the project, in the terminal or on GitHub, and shows what was met, what is missing and the exact request to fix each failure.
 
-## O que ele não faz
+The name comes from sewing. Alinhavo is Portuguese for basting, the temporary stitch that marks where the final seam will go. The interview plays that part before you build, and the check looks at whether the seam followed the marks.
 
-O Alinhavo não diz que um app está seguro. Ele confere um conjunto de requisitos mínimos e deixa claro o que ficou de fora. Também não guarda nada: a entrevista roda inteira no navegador, sem conta e sem servidor, porque as respostas descrevem exatamente onde um app é frágil e não deveriam ficar em lugar nenhum além do computador de quem respondeu.
+## What it doesn't do
 
-## Estado do projeto
+Alinhavo doesn't say that an app is secure. It checks a set of minimum requirements and makes clear what was left out. It also stores nothing: the whole interview runs in the browser, with no account and no server, because the answers describe exactly where an app is fragile and shouldn't be kept anywhere other than the computer of the person who answered.
 
-Em desenvolvimento. A base de regras tem as 13 perguntas da entrevista e 39 requisitos, com as fontes conferidas no ASVS 5.0 e na lista da CWE. A verificação já roda pelo terminal, com `npx alinhavo`, e pela GitHub Action: lê o código atrás de chaves expostas, tabelas sem Row Level Security, colunas que guardam número de cartão e regras abertas do Firebase, e roda os testes de acesso do banco em projetos Supabase. Ela também acusa respostas da entrevista que o código contradiz, como um app que diz não ter contas e tem login. O que não dá para conferir de forma automática passa por um roteiro guiado no terminal, e o resultado pode ser gravado no `SEGURANCA.md`, com o que foi conferido, o que falhou e o que falta conferir. Ela foi testada com apps reais gerados pelo Lovable e pelo Bolt. Por enquanto, o Alinhavo cobre projetos em Next.js com Supabase e em Next.js ou React com Firebase.
+## Project status
 
-O caminho inteiro, da entrevista à verificação, está no [manual de uso](docs/manual.md).
+In development. The rule base has the 13 interview questions and 39 requirements, with sources checked against ASVS 5.0 and the CWE list. The check already runs in the terminal, with `npx alinhavo`, and as a GitHub Action: it reads the code looking for exposed keys, tables without Row Level Security, columns that store card numbers and open Firebase rules, and runs the database access tests in Supabase projects. It also points out interview answers that the code contradicts, like an app that claims to have no accounts and has a sign-in screen. What can't be checked automatically goes through a guided review in the terminal, and the result can be written to `SECURITY-REPORT.md`, with what was checked, what failed and what still has to be checked. It was tested with real apps generated by Lovable and Bolt, in Portuguese. For now, Alinhavo covers Next.js projects with Supabase, and Next.js or React projects with Firebase.
 
-## Como o repositório está organizado
+The whole path, from the interview to the check, is in the [user manual](docs/en/manual.md).
 
-É um monorepo com pnpm. Tudo gira em torno do motor: o site, a linha de comando e a GitHub Action são jeitos diferentes de usar o mesmo código, então uma regra corrigida vale nos três lugares.
+Some requirements come from Brazilian law. The ones with an id starting with `LGPD` ask for things that data protection laws in other countries also tend to ask for, but they were written from the LGPD and haven't been mapped to the GDPR or any other law.
 
-| Pacote | O que faz |
+## How the repository is organized
+
+It is a pnpm monorepo. Everything revolves around the engine: the site, the command line and the GitHub Action are different ways to use the same code, so a rule fixed once is fixed in all three.
+
+| Package | What it does |
 | --- | --- |
-| `packages/regras` | As perguntas e os requisitos, em YAML, validados por um esquema JSON |
-| `packages/motor` | Recebe as respostas e devolve os requisitos. Sem rede e sem estado |
-| `packages/web` | O site da entrevista, exportado como páginas estáticas |
-| `packages/cli` | O comando `alinhavo`, com `init`, `verificar`, `roteiro` e `relatorio` |
-| `packages/action` | A verificação rodando no GitHub a cada mudança |
+| `packages/regras` | The questions and requirements, in YAML, validated by a JSON schema, with the English translation in `traducoes/en` |
+| `packages/motor` | The engine: takes the answers and returns the requirements. No network, no state |
+| `packages/web` | The interview site, exported as static pages |
+| `packages/cli` | The `alinhavo` command, with `init`, `check`, `review` and `report` |
+| `packages/action` | The check running on GitHub on every change |
 
-Fora dos pacotes, `exemplos/` guarda projetos pequenos usados para testar a verificação. O primeiro é um app de agendamento com Supabase, e o README dele explica como os testes de acesso do banco são conferidos.
+The code, the comments and the commits are in Portuguese, and so are the ids of the requirements and answers. Everything a user reads exists in both languages.
 
-Uma decisão que vale explicar: o motor tem testes de propriedade. Um deles gera bases de regras e respostas aleatórias e confere que trocar qualquer resposta por "Não sei" nunca diminui a lista de requisitos. Na dúvida, a ferramenta sempre erra para o lado de pedir mais cuidado.
+Outside the packages, `exemplos/` holds small projects used to test the check. The first one is a booking app with Supabase, and its [README](exemplos/agendamento-supabase/README.en.md) explains how the database access tests are checked.
 
-## Rodando localmente
+One decision worth explaining: the engine has property-based tests. One of them generates random rule bases and answers and checks that changing any answer to "I'm not sure" never shortens the list of requirements. When in doubt, the tool always errs on the side of asking for more care.
 
-Precisa de Node 22.18 ou mais novo e do pnpm.
+## Running it locally
+
+You need Node 22.18 or newer and pnpm.
 
 ```bash
 pnpm install
@@ -46,12 +52,14 @@ pnpm build
 pnpm test
 ```
 
-Para abrir o site em modo de desenvolvimento, rode `pnpm --filter @alinhavo/web dev`.
+To open the site in development mode, run `pnpm --filter @alinhavo/web dev`.
 
-## Contribuindo
+## Contributing
 
-As regras são dados, então dá para propor um requisito novo ou corrigir um existente sem mexer no código. Cada requisito precisa citar a fonte e ter um teste que prove que a base continua válida (`pnpm --filter @alinhavo/regras test`).
+The rules are data, so you can propose a new requirement or fix an existing one without touching the code. Each requirement has to cite its source and pass the tests that prove the base is still valid (`pnpm --filter @alinhavo/regras test`).
 
-## Licença
+Portuguese is the source language. A change to a Portuguese text makes the tests fail until the English one is reviewed too. If you can only write one of the two, open the pull request anyway and say so: the other one is on us.
 
-O código está sob a licença MIT. O conteúdo das regras, em `packages/regras`, está sob CC BY-SA 4.0, porque deriva do [OWASP ASVS](https://github.com/OWASP/ASVS), que usa essa licença. O projeto não tem nenhuma relação com a OWASP e não é endossado por ela.
+## License
+
+The code is under the MIT license. The content of the rules, in `packages/regras`, is under CC BY-SA 4.0, because it derives from [OWASP ASVS](https://github.com/OWASP/ASVS), which uses that license. The project is not affiliated with OWASP and is not endorsed by it.

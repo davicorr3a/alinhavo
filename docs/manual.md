@@ -1,5 +1,7 @@
 # Manual de uso
 
+[Read in English](en/manual.md)
+
 Este manual percorre o caminho inteiro do Alinhavo com um exemplo: uma barbearia que quer um app para os clientes marcarem horário, construído no Lovable com Supabase. O caminho tem duas metades. Antes de construir, você responde a entrevista e leva as regras para a ferramenta de IA. Depois que o app existe, a verificação confere se ele cumpre essas regras.
 
 ![Tela inicial do Alinhavo](imagens/inicio.png)
@@ -214,3 +216,7 @@ As marcações aparecem no `verificar` e no relatório, com a data. Se a verific
 No site, o mesmo roteiro fica na última tela. Lá, como na entrevista, as marcações ficam só no seu navegador.
 
 ![Roteiro guiado com duas regras conferidas e uma marcada como falta fazer](imagens/roteiro.png)
+
+## Em inglês
+
+O site tem uma versão em inglês em [usealinhavo.vercel.app/en](https://usealinhavo.vercel.app/en/), e o link no alto de cada página troca de língua sem perder as respostas. O código gerado lá faz o `init` gravar `"idioma": "en"` no `seguranca.json`, e daí em diante a verificação, o roteiro e o relatório (que passa a se chamar `SECURITY-REPORT.md`) saem em inglês. Para trocar a língua de um comando só, use `--lang pt` ou `--lang en`.

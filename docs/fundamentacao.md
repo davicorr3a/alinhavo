@@ -1,5 +1,7 @@
 # Por que o Alinhavo existe
 
+[Read in English](en/rationale.md)
+
 Este texto explica o raciocínio por trás do projeto e as pesquisas em que ele se apoia. A ideia central cabe numa frase: em apps feitos com IA por quem não é especialista, a segurança falha menos por limitação da IA e mais por regras que ninguém declarou. Perguntar essas regras em linguagem simples, entregá-las à ferramenta com base em padrões reconhecidos e conferi-las com testes antes de publicar deixa esses apps menos vulneráveis.
 
 Vale dizer logo o que a tese não afirma. Ela não diz que o app fica seguro. Diz que ele fica menos vulnerável e que cumpre requisitos mínimos que dá para conferir. Essa diferença aparece em toda a ferramenta, que nunca mostra um selo de "seguro".

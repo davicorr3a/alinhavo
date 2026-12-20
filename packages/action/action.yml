@@ -1,5 +1,5 @@
 name: Alinhavo
-description: Confere os requisitos mínimos de segurança do projeto a cada mudança.
+description: Checks the minimum security requirements of the project on every change.
 inputs:
   pasta:
     description: Pasta do projeto, relativa à raiz do repositório.
