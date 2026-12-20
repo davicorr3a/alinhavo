@@ -23,6 +23,7 @@ import {
   procurarDivergencias,
 } from "./divergencia/index.js";
 import type { ConferenciasManuais } from "./projeto.js";
+import { type Textos, textosDaBase } from "./textos/index.js";
 
 export type Situacao =
   | "conferido"
@@ -50,24 +51,24 @@ export interface Conferencia {
 async function conferirAcesso(
   raiz: string,
   exigirDono: boolean,
+  t: Textos,
 ): Promise<{ situacao: Situacao; problemas: Problema[]; motivo?: string }> {
   if (!ehProjetoSupabase(raiz)) {
     return {
       situacao: "não conferido",
       problemas: [],
-      motivo: "Por enquanto os testes de acesso só são conferidos em projetos Supabase.",
+      motivo: t.banco.soSupabase,
     };
   }
   try {
-    const banco = await bancoDoSupabaseLocal(raiz);
+    const banco = await bancoDoSupabaseLocal(raiz, t);
     const migracoes = lerMigracoesForaDoSupabase(raiz);
     if (migracoes) {
-      console.log(
-        `As migrações estão em ${migracoes.pasta}. Vou aplicá-las numa transação desfeita a cada rodada, então o banco local precisa estar vazio.\n`,
-      );
+      console.log(`${t.banco.migracoesFora(migracoes.pasta)}\n`);
     }
     const { problemas } = await verificarAcesso(banco, lerArquivosDeTeste(raiz), {
       exigirDono,
+      textos: t,
       ...(migracoes && { preparo: migracoes.sql }),
     });
     return { situacao: problemas.length === 0 ? "conferido" : "falhou", problemas };
@@ -86,15 +87,16 @@ export async function conferirProjeto(
   respostas: Respostas,
   manuais: ConferenciasManuais = {},
 ): Promise<Conferencia> {
+  const t = textosDaBase(base);
   const requisitos = gerarRequisitos(base, respostas);
   const ids = new Set(requisitos.map((r) => r.id));
   const arquivos = lerArquivosDoProjeto(raiz);
-  const problemasNoCodigo = verificarCodigo(raiz, arquivos).filter((p) => ids.has(p.requisito));
+  const problemasNoCodigo = verificarCodigo(raiz, arquivos, t).filter((p) => ids.has(p.requisito));
   const { divergencias, respostasCorrigidas } = procurarDivergencias(base, respostas, arquivos);
   const reprovadosNoCodigo = new Set(problemasNoCodigo.map((p) => p.requisito));
 
   const precisaAcesso = requisitos.some((r) => CONFERIDO_POR[r.id] === "acesso");
-  const acesso = precisaAcesso ? await conferirAcesso(raiz, ids.has("AC-01")) : undefined;
+  const acesso = precisaAcesso ? await conferirAcesso(raiz, ids.has("AC-01"), t) : undefined;
 
   // Problema achado pela verificação automática vale mais que a marcação
   // manual: quem marcou pode ter conferido antes de o código mudar.
@@ -115,9 +117,9 @@ export async function conferirProjeto(
     problemasNoCodigo,
     problemasDeAcesso: acesso?.problemas ?? [],
     divergencias,
-    pistas: pistasDeConferencia(arquivos),
+    pistas: pistasDeConferencia(arquivos, t),
     ...(divergencias.length > 0 && {
-      codigoCorrigido: codificarRespostas(base.versao, respostasCorrigidas),
+      codigoCorrigido: codificarRespostas(base.versao, respostasCorrigidas, base.idioma),
     }),
     ...(acesso?.motivo && { acessoNaoConferido: acesso.motivo }),
   };

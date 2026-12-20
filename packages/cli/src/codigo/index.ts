@@ -1,3 +1,4 @@
+import { pt, type Textos } from "../textos/index.js";
 import { lerArquivosDoProjeto } from "./arquivos.js";
 import { conferirDadosDeCartao } from "./cartao.js";
 import { conferirRegrasDoFirebase } from "./firebase.js";
@@ -17,12 +18,13 @@ export { tabelasSemRls } from "./rls.js";
 export function verificarCodigo(
   raiz: string,
   arquivos = lerArquivosDoProjeto(raiz),
+  t: Textos = pt,
 ): ProblemaDeCodigo[] {
   return [
-    ...procurarSegredos(arquivos),
-    ...conferirRlsNasMigracoes(arquivos),
-    ...conferirRegrasDoFirebase(arquivos),
-    ...conferirNext(arquivos),
-    ...conferirDadosDeCartao(arquivos),
+    ...procurarSegredos(arquivos, t),
+    ...conferirRlsNasMigracoes(arquivos, t),
+    ...conferirRegrasDoFirebase(arquivos, t),
+    ...conferirNext(arquivos, t),
+    ...conferirDadosDeCartao(arquivos, t),
   ];
 }

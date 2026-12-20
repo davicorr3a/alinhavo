@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { pt, type Textos } from "../textos/index.js";
 
 export interface Execucao {
   saida: string;
@@ -67,15 +68,13 @@ export class BancoIndisponivel extends Error {
  * O psql roda dentro do contêiner, então quem usa o Alinhavo não precisa ter
  * o cliente do Postgres instalado.
  */
-export async function bancoDoSupabaseLocal(raiz: string): Promise<Banco> {
+export async function bancoDoSupabaseLocal(raiz: string, t: Textos = pt): Promise<Banco> {
   if (!temConfiguracaoDoSupabase(raiz)) {
-    throw new BancoIndisponivel(
-      'O projeto tem a pasta supabase, mas não tem o arquivo de configuração (supabase/config.toml ou config.jsonc). Ferramentas como o Bolt não incluem esse arquivo. Rode "supabase init" na pasta do projeto, depois "supabase start", e tente de novo.',
-    );
+    throw new BancoIndisponivel(t.banco.semConfiguracao);
   }
   const idDoProjeto = lerIdDoProjeto(raiz);
   if (!idDoProjeto) {
-    throw new BancoIndisponivel("Não achei o project_id na configuração do Supabase.");
+    throw new BancoIndisponivel(t.banco.semProjectId);
   }
   const conteiner = `supabase_db_${idDoProjeto}`;
 
@@ -83,12 +82,10 @@ export async function bancoDoSupabaseLocal(raiz: string): Promise<Banco> {
   try {
     estado = await rodar("docker", ["inspect", "-f", "{{.State.Running}}", conteiner]);
   } catch {
-    throw new BancoIndisponivel("Não consegui chamar o Docker. Ele está instalado e aberto?");
+    throw new BancoIndisponivel(t.banco.semDocker);
   }
   if (estado.codigo !== 0 || estado.saida.trim() !== "true") {
-    throw new BancoIndisponivel(
-      `O banco local do Supabase não está rodando (contêiner ${conteiner}). Rode "supabase start" e tente de novo.`,
-    );
+    throw new BancoIndisponivel(t.banco.parado(conteiner));
   }
 
   return {

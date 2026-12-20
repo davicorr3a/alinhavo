@@ -1,5 +1,6 @@
 import type { Requisito } from "@alinhavo/motor";
 import { type ConferenciasManuais, dataDoArquivo } from "./projeto.js";
+import { pt, type Textos } from "./textos/index.js";
 
 export interface OpcoesDoRoteiro {
   /** Os requisitos que dependem de conferência manual. */
@@ -10,6 +11,8 @@ export interface OpcoesDoRoteiro {
   /** Passa também pelos que já foram conferidos. */
   tudo: boolean;
   hoje: string;
+  /** A língua das mensagens. Padrão: português. */
+  textos?: Textos;
   /** Devolve a linha digitada, ou undefined quando a entrada acabou. */
   perguntar: (texto: string) => Promise<string | undefined>;
   escrever: (texto: string) => void;
@@ -25,25 +28,9 @@ export interface ResumoDoRoteiro {
   restantes: number;
 }
 
-const NIVEL = { critico: "crítico", importante: "importante", basico: "básico" } as const;
-
-const RESPOSTAS: Record<string, "s" | "n" | "p" | "q"> = {
-  s: "s",
-  sim: "s",
-  n: "n",
-  nao: "n",
-  não: "n",
-  p: "p",
-  pular: "p",
-  q: "q",
-  sair: "q",
-  parar: "q",
-};
-
-const dataCurta = (data: string) => dataDoArquivo(data).toLocaleDateString("pt-BR");
-
 export async function percorrerRoteiro(opcoes: OpcoesDoRoteiro): Promise<ResumoDoRoteiro> {
   const { requisitos, tudo, hoje, perguntar, escrever, salvar } = opcoes;
+  const t = opcoes.textos ?? pt;
   const marcacoes = { ...opcoes.marcacoes };
   const fila = tudo
     ? requisitos
@@ -51,39 +38,37 @@ export async function percorrerRoteiro(opcoes: OpcoesDoRoteiro): Promise<ResumoD
   const resumo: ResumoDoRoteiro = { conferidos: 0, falta: 0, pulados: 0, restantes: 0 };
 
   if (fila.length === 0) {
-    escrever(
-      `Os ${requisitos.length} requisitos que dependem de conferência manual já foram conferidos. Para passar por eles de novo, rode com --tudo.`,
-    );
+    escrever(t.roteiro.tudoConferido(requisitos.length));
     return resumo;
   }
 
-  escrever(
-    `${fila.length} requisito(s) para conferir à mão. Para cada um, responda s (está feito), n (falta fazer), p (pular) ou q (parar). As respostas ficam no seguranca.json.`,
-  );
+  escrever(t.roteiro.inicio(fila.length));
 
   for (const [i, requisito] of fila.entries()) {
     escrever(
-      `\n[${i + 1}/${fila.length}] ${requisito.id}. ${requisito.titulo} (${NIVEL[requisito.nivel]})`,
+      `\n[${i + 1}/${fila.length}] ${requisito.id}. ${requisito.titulo} (${t.nivel[requisito.nivel]})`,
     );
-    escrever(`Por quê: ${requisito.porque}`);
-    escrever(`Como conferir: ${requisito.verificacao.como}`);
+    escrever(t.roteiro.porque(requisito.porque));
+    escrever(t.roteiro.como(requisito.verificacao.como));
     const pista = opcoes.pistas?.[requisito.id];
-    if (pista) escrever(`Pista da verificação: ${pista}`);
+    if (pista) escrever(t.roteiro.pista(pista));
     const anterior = marcacoes[requisito.id];
     if (anterior) {
-      const como = anterior.resultado === "conferido" ? "conferido" : "falta fazer";
-      escrever(`Da última vez, em ${dataCurta(anterior.data)}: ${como}.`);
+      const situacao = anterior.resultado === "conferido" ? "conferido" : "falta fazer";
+      escrever(
+        t.roteiro.daUltimaVez(t.dataCurta(dataDoArquivo(anterior.data)), t.situacao[situacao]),
+      );
     }
 
     let resposta: "s" | "n" | "p" | "q" | undefined;
     while (resposta === undefined) {
-      const linha = await perguntar("Está feito? (s/n/p/q) ");
+      const linha = await perguntar(t.roteiro.pergunta);
       if (linha === undefined) {
         resposta = "q";
         break;
       }
-      resposta = RESPOSTAS[linha.trim().toLowerCase()];
-      if (resposta === undefined) escrever("Responda s, n, p ou q.");
+      resposta = t.roteiro.respostas[linha.trim().toLowerCase()];
+      if (resposta === undefined) escrever(t.roteiro.respostaInvalida);
     }
 
     if (resposta === "q") {
@@ -100,13 +85,13 @@ export async function percorrerRoteiro(opcoes: OpcoesDoRoteiro): Promise<ResumoD
     } else {
       marcacoes[requisito.id] = { resultado: "falta", data: hoje };
       resumo.falta++;
-      escrever(`Pedido para colar na IA:\n   ${requisito.pedidoDeCorrecao}`);
+      escrever(`${t.verificar.pedido}\n   ${requisito.pedidoDeCorrecao}`);
     }
     salvar(marcacoes);
   }
 
   escrever(
-    `\nConferidos à mão: ${resumo.conferidos}. Falta fazer: ${resumo.falta}. Pulados: ${resumo.pulados}.${resumo.restantes > 0 ? ` Ficaram para depois: ${resumo.restantes}.` : ""}`,
+    `\n${t.roteiro.resumo(resumo.conferidos, resumo.falta, resumo.pulados, resumo.restantes)}`,
   );
   return resumo;
 }

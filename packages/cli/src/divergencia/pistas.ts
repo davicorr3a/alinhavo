@@ -1,6 +1,7 @@
 import type { ArquivoDoProjeto } from "../codigo/arquivos.js";
 import { colunasDasMigracoes } from "../codigo/colunas.js";
 import { lerMigracoes } from "../codigo/rls.js";
+import { pt, type Textos } from "../textos/index.js";
 import { CODIGO, COLUNAS_PESSOAIS, COLUNAS_SENSIVEIS } from "./sinais.js";
 
 const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -12,7 +13,10 @@ const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * arquivo de código cita. Uma coluna pode ser usada sem ser citada (por um
  * select * ou por uma função do banco), por isso isto é pista e não falha.
  */
-export function pistasDeConferencia(arquivos: ArquivoDoProjeto[]): Record<string, string> {
+export function pistasDeConferencia(
+  arquivos: ArquivoDoProjeto[],
+  t: Textos = pt,
+): Record<string, string> {
   const vistas = new Set<string>();
   const colunas = colunasDasMigracoes(arquivos).filter((c) => {
     const nome = `${c.tabela}.${c.coluna}`;
@@ -32,7 +36,7 @@ export function pistasDeConferencia(arquivos: ArquivoDoProjeto[]): Record<string
   const lista = colunas.map((c) => `${c.tabela}.${c.coluna}`).join(", ");
   const pista =
     semUso.length > 0
-      ? `as migrações têm estas colunas com dado pessoal: ${lista}. Nenhum arquivo de código cita ${semUso.map((c) => `${c.tabela}.${c.coluna}`).join(", ")}, então confira se o app precisa delas.`
-      : `as migrações têm estas colunas com dado pessoal: ${lista}. Todas aparecem no código; confira se cada uma é mesmo necessária.`;
+      ? t.divergencia.pistaComSobra(lista, semUso.map((c) => `${c.tabela}.${c.coluna}`).join(", "))
+      : t.divergencia.pistaSemSobra(lista);
   return { "LGPD-01": pista };
 }

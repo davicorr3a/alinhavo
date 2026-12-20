@@ -1,3 +1,4 @@
+import { pt, type Textos } from "../textos/index.js";
 import { type ArquivoDoProjeto, linhaDe } from "./arquivos.js";
 import { type ColunaDefinida, colunasDasMigracoes } from "./colunas.js";
 import type { ProblemaDeCodigo } from "./problema.js";
@@ -16,10 +17,10 @@ const TABELA_DE_CARTOES =
   /^(?:credit_?cards?|payment_?cards?|cartao|cartoes|cartao_?de_?credito|cartoes_?de_?credito)$/i;
 const NUMERO = /^(?:number|numero|num)$/i;
 
-function oQueGuarda(coluna: string): string {
-  if (/cvv|cvc|seguranca|security/i.test(coluna)) return "o código de segurança do cartão";
-  if (/senha|password|pin/i.test(coluna)) return "uma senha de cartão ou de banco";
-  return "o número do cartão";
+function oQueGuarda(coluna: string, t: Textos): string {
+  if (/cvv|cvc|seguranca|security/i.test(coluna)) return t.cartao.guarda.codigo;
+  if (/senha|password|pin/i.test(coluna)) return t.cartao.guarda.senha;
+  return t.cartao.guarda.numero;
 }
 
 interface ColunaAchada extends ColunaDefinida {
@@ -103,19 +104,22 @@ export function colunasDeCartao(arquivos: ArquivoDoProjeto[]): ColunaAchada[] {
  * cartão num campo JSON, no Firestore ou num arquivo, e isso a leitura das
  * migrações não vê.
  */
-export function conferirDadosDeCartao(arquivos: ArquivoDoProjeto[]): ProblemaDeCodigo[] {
+export function conferirDadosDeCartao(
+  arquivos: ArquivoDoProjeto[],
+  t: Textos = pt,
+): ProblemaDeCodigo[] {
   return colunasDeCartao(arquivos).map((c) => {
-    const guarda = oQueGuarda(c.coluna);
+    const guarda = oQueGuarda(c.coluna, t);
     const apagar =
       c.origem === "migracao"
-        ? `Crie uma migração nova (não edite as que já rodaram) que apague a coluna ${c.coluna} da tabela ${c.tabela}`
-        : `Tire o campo ${c.coluna} do esquema em ${c.arquivo} e gere a migração que apaga a coluna`;
+        ? t.cartao.apagarPorMigracao(c.tabela, c.coluna)
+        : t.cartao.apagarDoEsquema(c.arquivo, c.coluna);
     return {
       requisito: "PAG-03",
       arquivo: c.arquivo,
       linha: c.linha,
-      mensagem: `A coluna ${c.tabela}.${c.coluna} guarda ${guarda}.`,
-      pedidoDeCorrecao: `A coluna ${c.coluna} da tabela ${c.tabela}, definida em ${c.arquivo}, guarda ${guarda}. O app não pode guardar esse dado: quem guarda é a plataforma de pagamento, que segue o PCI DSS. ${apagar}, tire do código tudo que lê ou grava esse dado e use o checkout ou o componente de pagamento da plataforma (Mercado Pago, Stripe, Pagar.me), que coleta o cartão sem ele passar pelo app. Se precisar mostrar qual cartão foi usado, guarde só os 4 últimos dígitos e a bandeira que a plataforma devolve.`,
+      mensagem: t.cartao.coluna(c.tabela, c.coluna, guarda),
+      pedidoDeCorrecao: t.cartao.colunaPedido(c.tabela, c.coluna, c.arquivo, guarda, apagar),
     };
   });
 }

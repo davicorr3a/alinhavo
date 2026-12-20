@@ -1,3 +1,4 @@
+import { pt, type Textos } from "../textos/index.js";
 import { type ArquivoDoProjeto, linhaDe } from "./arquivos.js";
 import type { ProblemaDeCodigo } from "./problema.js";
 
@@ -16,7 +17,7 @@ function apagarComentarios(texto: string): string {
  * e criação aberta (um formulário público) podem ser de propósito e não são
  * acusadas aqui.
  */
-function conferirArquivoDeRegras(arquivo: ArquivoDoProjeto): ProblemaDeCodigo[] {
+function conferirArquivoDeRegras(arquivo: ArquivoDoProjeto, t: Textos): ProblemaDeCodigo[] {
   const texto = apagarComentarios(arquivo.texto);
   const problemas: ProblemaDeCodigo[] = [];
   const caminhos: (string | undefined)[] = [];
@@ -52,17 +53,15 @@ function conferirArquivoDeRegras(arquivo: ArquivoDoProjeto): ProblemaDeCodigo[] 
       requisito: "AC-03",
       arquivo: arquivo.caminho,
       linha,
-      mensagem: teste
-        ? `A regra "${regra}" é a do modo de teste do Firebase: libera tudo para qualquer pessoa até a data marcada.`
-        : `A regra "${regra}" libera ${escreve ? "a escrita" : "a leitura de todos os documentos"} para qualquer pessoa, mesmo sem login.`,
-      pedidoDeCorrecao: `A regra "${regra}" em ${arquivo.caminho} (linha ${linha}) deixa qualquer pessoa ${escreve || teste ? "ler e alterar" : "ler"} os dados, mesmo sem login. Troque por regras por coleção com condições reais: request.auth != null para quem precisa estar logado e request.auth.uid == o id do dono para os dados de cada pessoa. Libere sem login só a leitura do que precisa ser público, como a lista de serviços, coleção por coleção e nunca em /{document=**}. Depois escreva um teste com o emulador do Firebase que tenta ler e gravar sem login e falha.`,
+      mensagem: teste ? t.firebase.modoDeTeste(regra) : t.firebase.aberta(regra, escreve),
+      pedidoDeCorrecao: t.firebase.abertaPedido(regra, arquivo.caminho, linha, escreve || teste),
     });
   }
   return problemas;
 }
 
 /** Regras do Realtime Database, em JSON. */
-function conferirRegrasDoRealtime(arquivo: ArquivoDoProjeto): ProblemaDeCodigo[] {
+function conferirRegrasDoRealtime(arquivo: ArquivoDoProjeto, t: Textos): ProblemaDeCodigo[] {
   const problemas: ProblemaDeCodigo[] = [];
   let leituraNaRaiz = false;
   try {
@@ -79,8 +78,8 @@ function conferirRegrasDoRealtime(arquivo: ArquivoDoProjeto): ProblemaDeCodigo[]
       requisito: "AC-03",
       arquivo: arquivo.caminho,
       linha,
-      mensagem: `A regra ${achado[0]} libera ${escrita ? "a escrita" : "a leitura do banco inteiro"} para qualquer pessoa, mesmo sem login.`,
-      pedidoDeCorrecao: `A regra ${achado[0]} em ${arquivo.caminho} (linha ${linha}) deixa qualquer pessoa ${escrita ? "gravar" : "ler"} no Realtime Database, mesmo sem login. Troque por regras por caminho com condições reais, como "auth != null" para quem precisa estar logado e "auth.uid === $uid" para os dados de cada pessoa, e libere sem login só a leitura do que precisa ser público.`,
+      mensagem: t.firebase.realtime(achado[0], escrita),
+      pedidoDeCorrecao: t.firebase.realtimePedido(achado[0], arquivo.caminho, linha, escrita),
     });
     leituraNaRaiz = escrita ? leituraNaRaiz : false;
   }
@@ -88,11 +87,14 @@ function conferirRegrasDoRealtime(arquivo: ArquivoDoProjeto): ProblemaDeCodigo[]
 }
 
 /** AC-03 em projetos Firebase. */
-export function conferirRegrasDoFirebase(arquivos: ArquivoDoProjeto[]): ProblemaDeCodigo[] {
+export function conferirRegrasDoFirebase(
+  arquivos: ArquivoDoProjeto[],
+  t: Textos = pt,
+): ProblemaDeCodigo[] {
   return arquivos.flatMap((arquivo) => {
     const nome = arquivo.caminho.slice(arquivo.caminho.lastIndexOf("/") + 1);
-    if (nome === "database.rules.json") return conferirRegrasDoRealtime(arquivo);
-    if (nome.endsWith(".rules")) return conferirArquivoDeRegras(arquivo);
+    if (nome === "database.rules.json") return conferirRegrasDoRealtime(arquivo, t);
+    if (nome.endsWith(".rules")) return conferirArquivoDeRegras(arquivo, t);
     return [];
   });
 }

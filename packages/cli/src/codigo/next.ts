@@ -1,3 +1,4 @@
+import { pt, type Textos } from "../textos/index.js";
 import type { ArquivoDoProjeto } from "./arquivos.js";
 import type { ProblemaDeCodigo } from "./problema.js";
 
@@ -69,7 +70,7 @@ function versaoNoPackageJson(arquivo: ArquivoDoProjeto): string[] {
 }
 
 /** GER-01, para a falha do middleware do Next.js (CVE-2025-29927). */
-export function conferirNext(arquivos: ArquivoDoProjeto[]): ProblemaDeCodigo[] {
+export function conferirNext(arquivos: ArquivoDoProjeto[], t: Textos = pt): ProblemaDeCodigo[] {
   const travas = arquivos.filter((a) =>
     ["package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock"].includes(a.caminho),
   );
@@ -94,8 +95,8 @@ export function conferirNext(arquivos: ArquivoDoProjeto[]): ProblemaDeCodigo[] {
     problemas.push({
       requisito: "GER-01",
       arquivo: origem.caminho,
-      mensagem: `O projeto usa o Next.js ${atual}, afetado pela CVE-2025-29927: um cabeçalho na requisição faz o Next.js pular o middleware${temMiddleware ? ", e o projeto tem um middleware" : ""}. A correção está na ${alvo}.`,
-      pedidoDeCorrecao: `O projeto usa o Next.js ${atual}, que tem a falha CVE-2025-29927: quem manda o cabeçalho x-middleware-subrequest faz o Next.js pular o middleware, e com ele qualquer checagem de login que esteja lá. Atualize o Next.js para a ${alvo} ou uma versão mais nova, rode a instalação de novo para atualizar o ${origem.caminho} e confira que o app continua funcionando. Não dependa só do middleware para proteger páginas: confira a sessão também em cada rota do servidor e nas regras do banco.`,
+      mensagem: t.next.afetado(atual, alvo, temMiddleware),
+      pedidoDeCorrecao: t.next.afetadoPedido(atual, alvo, origem.caminho),
     });
   }
   return problemas;

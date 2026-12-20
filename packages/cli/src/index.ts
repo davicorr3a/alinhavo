@@ -14,9 +14,10 @@ import {
 } from "@alinhavo/motor";
 import { Command } from "commander";
 import { lerArquivosDoProjeto } from "./codigo/index.js";
-import { conferirProjeto } from "./conferencia.js";
+import { conferirProjeto, type Situacao } from "./conferencia.js";
 import { pistasDeConferencia, trechosDaDivergencia } from "./divergencia/index.js";
-import { gravarEntrega, type Resultado } from "./entrega.js";
+import { gravarEntrega } from "./entrega.js";
+import { COMANDOS, idiomaDaExecucao, OPCOES, traduzirArgumentos } from "./idioma.js";
 import {
   ARQUIVO_RESPOSTAS,
   type ArquivoDoProjeto,
@@ -24,30 +25,43 @@ import {
   dataDeHoje,
   gravarProjeto,
   lerConferenciasManuais,
+  lerIdioma,
   lerProjeto,
 } from "./projeto.js";
-import { ARQUIVO_RELATORIO, contarSituacoes, gerarRelatorio } from "./relatorio.js";
+import { contarSituacoes, gerarRelatorio } from "./relatorio.js";
 import { percorrerRoteiro } from "./roteiro.js";
+import { TEXTOS_DA_CLI } from "./textos/index.js";
 
 const FORMATOS_COM_ARQUIVO = (Object.keys(FORMATOS) as Formato[]).filter(
   (formato) => "arquivo" in FORMATOS[formato],
 );
 
-const MENSAGEM_DA_ENTREGA: Record<Resultado, (arquivo: string) => string> = {
-  criado: (arquivo) => `Regras gravadas em ${arquivo}.`,
-  acrescentado: (arquivo) =>
-    `Regras acrescentadas ao fim do ${arquivo}, entre marcadores. O que já estava no arquivo ficou como estava.`,
-  atualizado: (arquivo) => `Regras atualizadas em ${arquivo}.`,
-};
-
 const require = createRequire(import.meta.url);
-const base = require("@alinhavo/regras/base.json") as Base;
 const { version } = require("../package.json") as { version: string };
+
+// Quem usa o comando não precisa ver pilha de erro, só o que deu errado.
+function sairComErro(erro: unknown): never {
+  console.error(erro instanceof Error ? erro.message : String(erro));
+  process.exit(1);
+}
+
+const argumentos = process.argv.slice(2);
+const idioma = (() => {
+  try {
+    return idiomaDaExecucao(argumentos, lerIdioma(process.cwd()));
+  } catch (erro) {
+    return sairComErro(erro);
+  }
+})();
+const t = TEXTOS_DA_CLI[idioma];
+const base = (
+  idioma === "en" ? require("@alinhavo/regras/base.en.json") : require("@alinhavo/regras/base.json")
+) as Base;
 
 function lerOProjeto(): ArquivoDoProjeto & { conferenciasManuais: ConferenciasManuais } {
   const projeto = lerProjeto(process.cwd(), base);
   if (!projeto) {
-    console.error(`Não achei o ${ARQUIVO_RESPOSTAS} nesta pasta. Rode "alinhavo init" primeiro.`);
+    console.error(t.projeto.semRespostas(ARQUIVO_RESPOSTAS));
     process.exit(1);
   }
   return { ...projeto, conferenciasManuais: projeto.conferenciasManuais ?? {} };
@@ -74,47 +88,43 @@ function entradaDoTerminal() {
 
 const programa = new Command()
   .name("alinhavo")
-  .description("Define e confere os requisitos mínimos de segurança de um app web.")
-  .version(version);
+  .description(t.comandos.programa)
+  .version(version)
+  .option("--lang <pt|en>", t.comandos.idioma)
+  .addHelpText("after", `\n${t.comandos.outroIdioma}`);
 
 programa
   .command("init")
-  .description("Salva no projeto as respostas da entrevista feita no site.")
-  .argument("<codigo>", "o código que o site mostra no fim da entrevista")
+  .description(t.comandos.init)
+  .argument(idioma === "en" ? "<code>" : "<codigo>", t.comandos.codigo)
   .option(
-    "--formato <formato>",
-    `grava também as regras no arquivo que a ferramenta de IA lê (${FORMATOS_COM_ARQUIVO.join(", ")})`,
+    `${OPCOES.formato[idioma]} <${idioma === "en" ? "format" : "formato"}>`,
+    t.comandos.formato(FORMATOS_COM_ARQUIVO.join(", ")),
   )
-  .action((codigo: string, opcoes: { formato?: string }) => {
-    const { formato } = opcoes;
+  .action((codigo: string, opcoes: { formato?: string; format?: string }) => {
+    const formato = opcoes.formato ?? opcoes.format;
     if (formato !== undefined && !Object.hasOwn(FORMATOS, formato)) {
-      throw new Error(
-        `Não conheço o formato "${formato}". Use um destes: ${FORMATOS_COM_ARQUIVO.join(", ")}.`,
-      );
+      throw new Error(t.comandos.formatoDesconhecido(formato, FORMATOS_COM_ARQUIVO.join(", ")));
     }
-    const { versao, respostas } = decodificarRespostas(codigo);
+    const { versao, respostas } = decodificarRespostas(codigo, idioma);
     validarRespostas(base, respostas);
     // As regras vão primeiro: se o arquivo delas não puder ser gravado, nada muda no projeto.
     const gravada = formato
-      ? gravarEntrega(process.cwd(), gerarEntrega(base, respostas, formato as Formato))
+      ? gravarEntrega(process.cwd(), gerarEntrega(base, respostas, formato as Formato), idioma)
       : undefined;
     const conferenciasManuais = lerConferenciasManuais(process.cwd());
-    gravarProjeto(process.cwd(), { versao, respostas, conferenciasManuais });
+    gravarProjeto(process.cwd(), { versao, idioma, respostas, conferenciasManuais });
     const total = gerarRequisitos(base, respostas).length;
-    console.log(
-      `Respostas salvas em ${ARQUIVO_RESPOSTAS}. Seu app tem ${total} requisitos para cumprir.`,
-    );
-    if (gravada) console.log(MENSAGEM_DA_ENTREGA[gravada.resultado](gravada.arquivo));
+    console.log(t.projeto.respostasSalvas(ARQUIVO_RESPOSTAS, total));
+    if (gravada) console.log(t.entrega[gravada.resultado](gravada.arquivo));
+    if (gravada?.outraLingua) console.log(t.entrega.outraLingua(gravada.outraLingua));
   });
 
 programa
-  .command("verificar")
-  .description("Confere o projeto contra os requisitos que valem para ele.")
-  .option(
-    "--estrito",
-    "falha também quando uma verificação não pôde rodar, como os testes de acesso com o banco parado",
-  )
-  .action(async (opcoes: { estrito?: boolean }) => {
+  .command(COMANDOS.verificar[idioma])
+  .description(t.comandos.verificar)
+  .option(OPCOES.estrito[idioma], t.comandos.estrito)
+  .action(async (opcoes: { estrito?: boolean; strict?: boolean }) => {
     const { respostas, conferenciasManuais } = lerOProjeto();
     const {
       situacoes,
@@ -125,78 +135,67 @@ programa
       codigoCorrigido,
     } = await conferirProjeto(process.cwd(), base, respostas, conferenciasManuais);
 
-    const largura = Math.max(...situacoes.map(({ situacao }) => situacao.length)) + 2;
+    const largura = Math.max(...situacoes.map(({ situacao }) => t.situacao[situacao].length)) + 2;
     const larguraId = Math.max(...situacoes.map(({ requisito }) => requisito.id.length));
     for (const { requisito, situacao } of situacoes) {
       console.log(
-        `${`[${situacao}]`.padEnd(largura + 1)} ${requisito.id.padEnd(larguraId)}  ${requisito.titulo}`,
+        `${`[${t.situacao[situacao]}]`.padEnd(largura + 1)} ${requisito.id.padEnd(larguraId)}  ${requisito.titulo}`,
       );
     }
 
     if (divergencias.length > 0) {
-      console.log(
-        `\n${divergencias.length} resposta(s) da entrevista que o código contradiz. Com elas, a lista acima fica incompleta:\n`,
-      );
+      console.log(`\n${t.verificar.divergencias(divergencias.length)}\n`);
       divergencias.forEach((d, i) => {
         console.log(`${i + 1}. ${d.textoDaPergunta}`);
-        console.log(`   Resposta: ${d.respostaAtual}`);
-        console.log(`   O código indica: ${d.respostaSugerida}`);
-        for (const linha of trechosDaDivergencia(d)) console.log(`   ${linha}`);
-        console.log(
-          `   Com a correção, entram ${d.requisitosNovos.length} requisito(s): ${d.requisitosNovos.map((r) => r.id).join(", ")}.\n`,
-        );
+        console.log(`   ${t.verificar.resposta(d.respostaAtual)}`);
+        console.log(`   ${t.verificar.codigoIndica(d.respostaSugerida)}`);
+        for (const linha of trechosDaDivergencia(d, t)) console.log(`   ${linha}`);
+        const novos = d.requisitosNovos.map((r) => r.id).join(", ");
+        console.log(`   ${t.verificar.entram(d.requisitosNovos.length, novos)}\n`);
       });
-      console.log(
-        `Se o código estiver certo, atualize as respostas. As perguntas que passam a aparecer ficam sem resposta e contam como "Não sei" até você refazer a entrevista:\n   npx alinhavo init ${codigoCorrigido}\nSe o código estiver errado, tire dele o que não devia estar lá e rode a verificação de novo.`,
-      );
+      console.log(t.verificar.comoCorrigir(codigoCorrigido ?? ""));
       process.exitCode = 1;
     }
 
     if (problemasNoCodigo.length > 0) {
-      console.log(`\n${problemasNoCodigo.length} problema(s) no código:\n`);
+      console.log(`\n${t.verificar.problemasNoCodigo(problemasNoCodigo.length)}\n`);
       problemasNoCodigo.forEach((problema, i) => {
         const onde = problema.linha ? `${problema.arquivo}:${problema.linha}` : problema.arquivo;
         console.log(`${i + 1}. [${problema.requisito}] ${onde}`);
         console.log(`   ${problema.mensagem}`);
-        console.log(`   Pedido para colar na IA:\n   ${problema.pedidoDeCorrecao}\n`);
+        console.log(`   ${t.verificar.pedido}\n   ${problema.pedidoDeCorrecao}\n`);
       });
       process.exitCode = 1;
     }
 
     if (acessoNaoConferido) {
-      console.log(`\nTestes de acesso não conferidos: ${acessoNaoConferido}`);
+      console.log(`\n${t.verificar.acessoNaoConferido(acessoNaoConferido)}`);
       // No CI, banco que não subiu não pode virar um check verde.
-      if (opcoes.estrito) process.exitCode = 1;
+      if (opcoes.estrito || opcoes.strict) process.exitCode = 1;
     }
 
     if (problemasDeAcesso.length > 0) {
-      console.log(`\n${problemasDeAcesso.length} problema(s) nos testes de acesso:\n`);
+      console.log(`\n${t.verificar.problemasDeAcesso(problemasDeAcesso.length)}\n`);
       problemasDeAcesso.forEach((problema, i) => {
         console.log(`${i + 1}. ${problema.mensagem}`);
-        console.log(`   Pedido para colar na IA:\n   ${problema.pedidoDeCorrecao}\n`);
+        console.log(`   ${t.verificar.pedido}\n   ${problema.pedidoDeCorrecao}\n`);
       });
       process.exitCode = 1;
     }
 
-    const faltaFazer = situacoes.filter(({ situacao }) => situacao === "falta fazer").length;
-    if (faltaFazer > 0) {
-      console.log(`\n${faltaFazer} requisito(s) marcados como falta fazer no roteiro guiado.`);
-    }
-    const restantes = situacoes.filter(({ situacao }) => situacao === "a conferir").length;
-    if (restantes > 0) {
-      console.log(
-        `\n${restantes} requisito(s) ainda precisam ser conferidos à mão. Rode "npx alinhavo roteiro" para passar por eles.`,
-      );
-    }
+    const quantos = (qual: Situacao) =>
+      situacoes.filter(({ situacao }) => situacao === qual).length;
+    const faltaFazer = quantos("falta fazer");
+    if (faltaFazer > 0) console.log(`\n${t.verificar.faltaFazer(faltaFazer)}`);
+    const restantes = quantos("a conferir");
+    if (restantes > 0) console.log(`\n${t.verificar.aConferir(restantes)}`);
   });
 
 programa
-  .command("roteiro")
-  .description(
-    "Passa pelos requisitos que dependem de conferência manual e guarda o que você marcar.",
-  )
-  .option("--tudo", "passa também pelos requisitos que já foram conferidos")
-  .action(async (opcoes: { tudo?: boolean }) => {
+  .command(COMANDOS.roteiro[idioma])
+  .description(t.comandos.roteiro)
+  .option(OPCOES.tudo[idioma], t.comandos.tudo)
+  .action(async (opcoes: { tudo?: boolean; all?: boolean }) => {
     const projeto = lerOProjeto();
     const requisitos = gerarRequisitos(base, projeto.respostas).filter((r) =>
       dependeDeConferenciaManual(r.id),
@@ -206,8 +205,9 @@ programa
       await percorrerRoteiro({
         requisitos,
         marcacoes: projeto.conferenciasManuais,
-        pistas: pistasDeConferencia(lerArquivosDoProjeto(process.cwd())),
-        tudo: opcoes.tudo ?? false,
+        pistas: pistasDeConferencia(lerArquivosDoProjeto(process.cwd()), t),
+        tudo: opcoes.tudo ?? opcoes.all ?? false,
+        textos: t,
         hoje: dataDeHoje(),
         perguntar: entrada.perguntar,
         escrever: (texto) => console.log(texto),
@@ -220,22 +220,17 @@ programa
   });
 
 programa
-  .command("relatorio")
-  .description(`Roda a verificação e grava o ${ARQUIVO_RELATORIO} com o resultado.`)
+  .command(COMANDOS.relatorio[idioma])
+  .description(t.comandos.relatorio(t.arquivoDoRelatorio))
   .action(async () => {
     const { respostas, conferenciasManuais } = lerOProjeto();
     const conferencia = await conferirProjeto(process.cwd(), base, respostas, conferenciasManuais);
-    writeFileSync(ARQUIVO_RELATORIO, gerarRelatorio(base, respostas, conferencia, new Date()));
-    const contagem = contarSituacoes(conferencia);
-    console.log(
-      `Relatório gravado em ${ARQUIVO_RELATORIO}. Conferidos: ${contagem.conferido}. Conferidos à mão: ${contagem["conferido à mão"]}. Falharam: ${contagem.falhou}. Falta fazer: ${contagem["falta fazer"]}. Não conferidos: ${contagem["não conferido"]}. A conferir: ${contagem["a conferir"]}.`,
-    );
+    writeFileSync(t.arquivoDoRelatorio, gerarRelatorio(base, respostas, conferencia, new Date()));
+    console.log(t.relatorio.gravado(t.arquivoDoRelatorio, contarSituacoes(conferencia)));
   });
 
-// Quem usa o comando não precisa ver pilha de erro, só o que deu errado.
 try {
-  await programa.parseAsync();
+  await programa.parseAsync(traduzirArgumentos(argumentos, idioma), { from: "user" });
 } catch (erro) {
-  console.error(erro instanceof Error ? erro.message : String(erro));
-  process.exit(1);
+  sairComErro(erro);
 }

@@ -1,6 +1,14 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Base, type Respostas, validarRespostas } from "@alinhavo/motor";
+import {
+  type Base,
+  ehIdioma,
+  IDIOMA_PADRAO,
+  type Idioma,
+  type Respostas,
+  validarRespostas,
+} from "@alinhavo/motor";
+import { pt, type Textos, textosDaBase } from "./textos/index.js";
 
 export const ARQUIVO_RESPOSTAS = "seguranca.json";
 
@@ -15,16 +23,15 @@ export type ConferenciasManuais = Record<string, ConferenciaManual>;
 
 export interface ArquivoDoProjeto {
   versao: string;
+  /** Só aparece no arquivo quando não é o português. */
+  idioma?: Idioma;
   respostas: Respostas;
   conferenciasManuais?: ConferenciasManuais;
 }
 
-function validarConferencias(valor: unknown): ConferenciasManuais {
+function validarConferencias(valor: unknown, t: Textos = pt): ConferenciasManuais {
   if (valor === undefined) return {};
-  const invalido = () =>
-    new Error(
-      `As conferências manuais do ${ARQUIVO_RESPOSTAS} estão num formato que não conheço. Apague o campo "conferenciasManuais" e rode o roteiro de novo.`,
-    );
+  const invalido = () => new Error(t.projeto.conferenciasInvalidas(ARQUIVO_RESPOSTAS));
   if (typeof valor !== "object" || valor === null || Array.isArray(valor)) throw invalido();
   for (const marcacao of Object.values(valor)) {
     const { resultado, data } = (marcacao ?? {}) as Partial<ConferenciaManual>;
@@ -41,7 +48,22 @@ export function lerProjeto(raiz: string, base: Base): ArquivoDoProjeto | undefin
   if (!existsSync(caminho)) return undefined;
   const conteudo = JSON.parse(readFileSync(caminho, "utf8")) as ArquivoDoProjeto;
   validarRespostas(base, conteudo.respostas);
-  return { ...conteudo, conferenciasManuais: validarConferencias(conteudo.conferenciasManuais) };
+  return {
+    ...conteudo,
+    conferenciasManuais: validarConferencias(conteudo.conferenciasManuais, textosDaBase(base)),
+  };
+}
+
+/** A língua em que o projeto foi criado, ou undefined se ainda não há respostas nele. */
+export function lerIdioma(raiz: string): Idioma | undefined {
+  const caminho = join(raiz, ARQUIVO_RESPOSTAS);
+  if (!existsSync(caminho)) return undefined;
+  try {
+    const { idioma } = JSON.parse(readFileSync(caminho, "utf8")) as { idioma?: unknown };
+    return ehIdioma(idioma) ? idioma : IDIOMA_PADRAO;
+  } catch {
+    return IDIOMA_PADRAO;
+  }
 }
 
 /**
@@ -61,7 +83,12 @@ export function lerConferenciasManuais(raiz: string): ConferenciasManuais {
 }
 
 export function gravarProjeto(raiz: string, arquivo: ArquivoDoProjeto): void {
-  const { conferenciasManuais, ...resto } = arquivo;
+  const { versao, idioma, conferenciasManuais, ...outros } = arquivo;
+  const resto = {
+    versao,
+    ...(idioma && idioma !== IDIOMA_PADRAO && { idioma }),
+    ...outros,
+  };
   const conteudo =
     conferenciasManuais && Object.keys(conferenciasManuais).length > 0
       ? { ...resto, conferenciasManuais }

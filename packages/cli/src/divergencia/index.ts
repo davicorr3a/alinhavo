@@ -1,12 +1,15 @@
 import {
   type Base,
   gerarRequisitos,
+  IDIOMA_PADRAO,
   NAO_SEI,
   perguntaVisivel,
   type Requisito,
   type Respostas,
+  TEXTOS,
 } from "@alinhavo/motor";
 import type { ArquivoDoProjeto } from "../codigo/arquivos.js";
+import { pt, type Textos, textosDaBase } from "../textos/index.js";
 import { procurarSinais, type Sinal } from "./sinais.js";
 
 export { colunasDasMigracoes } from "../codigo/colunas.js";
@@ -46,11 +49,12 @@ function juntar(base: Base, respostas: Respostas, a: Respostas, b: Respostas): R
 
 function textoDaResposta(base: Base, pergunta: string, respostas: Respostas): string {
   if (!perguntaVisivel(base, pergunta, respostas)) {
-    return "Não apareceu na entrevista, por causa de outra resposta.";
+    return textosDaBase(base).divergencia.naoApareceu;
   }
+  const { semResposta, naoSei } = TEXTOS[base.idioma ?? IDIOMA_PADRAO];
   const valor = respostas[pergunta];
-  if (valor === undefined) return "Sem resposta.";
-  if (valor === NAO_SEI) return "Não sei.";
+  if (valor === undefined) return `${semResposta}.`;
+  if (valor === NAO_SEI) return `${naoSei}.`;
   const opcao = base.perguntas.find((p) => p.id === pergunta)?.opcoes.find((o) => o.id === valor);
   const texto = opcao?.texto ?? valor;
   return /[.?!]$/.test(texto) ? texto : `${texto}.`;
@@ -72,7 +76,7 @@ export function procurarDivergencias(
   arquivos: ArquivoDoProjeto[],
 ): { divergencias: Divergencia[]; respostasCorrigidas: Respostas } {
   const porPergunta = new Map<string, Sinal[]>();
-  for (const sinal of procurarSinais(arquivos)) {
+  for (const sinal of procurarSinais(arquivos, textosDaBase(base))) {
     const lista = porPergunta.get(sinal.pergunta) ?? [];
     lista.push(sinal);
     porPergunta.set(sinal.pergunta, lista);
@@ -107,7 +111,11 @@ export function procurarDivergencias(
 }
 
 /** Até três trechos do código que mostram a divergência, sem repetir a mesma linha. */
-export function trechosDaDivergencia(divergencia: Divergencia, limite = 3): string[] {
+export function trechosDaDivergencia(
+  divergencia: Divergencia,
+  t: Textos = pt,
+  limite = 3,
+): string[] {
   const vistos = new Set<string>();
   const trechos: string[] = [];
   for (const sinal of divergencia.sinais) {
@@ -117,8 +125,6 @@ export function trechosDaDivergencia(divergencia: Divergencia, limite = 3): stri
     trechos.push(`${onde}, ${sinal.evidencia}`);
   }
   const resto = trechos.length - limite;
-  return resto > 0
-    ? [...trechos.slice(0, limite), `e mais ${resto} trecho(s) do mesmo tipo`]
-    : trechos;
+  return resto > 0 ? [...trechos.slice(0, limite), t.divergencia.maisTrechos(resto)] : trechos;
 }
 export { pistasDeConferencia } from "./pistas.js";

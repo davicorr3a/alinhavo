@@ -26,7 +26,10 @@ for (const arquivo of readdirSync(motor)) {
 }
 
 mkdirSync(join(dist, "regras"));
-copyFileSync(join(regras, "dist", "base.json"), join(dist, "regras", "base.json"));
+const BASES = ["base.json", "base.en.json"];
+for (const nome of BASES) {
+  copyFileSync(join(regras, "dist", nome), join(dist, "regras", nome));
+}
 copyFileSync(join(regras, "LICENSE"), join(dist, "regras", "LICENSE"));
 
 function arquivosJs(pasta: string): string[] {
@@ -44,15 +47,17 @@ function caminhoRelativo(de: string, para: string): string {
 
 for (const arquivo of arquivosJs(dist)) {
   const original = readFileSync(arquivo, "utf8");
-  const trocado = original
-    .replaceAll(
+  const trocado = BASES.reduce(
+    (codigo, nome) =>
+      codigo.replaceAll(
+        `"@alinhavo/regras/${nome}"`,
+        `"${caminhoRelativo(arquivo, join(dist, "regras", nome))}"`,
+      ),
+    original.replaceAll(
       '"@alinhavo/motor"',
       `"${caminhoRelativo(arquivo, join(dist, "motor", "index.js"))}"`,
-    )
-    .replaceAll(
-      '"@alinhavo/regras/base.json"',
-      `"${caminhoRelativo(arquivo, join(dist, "regras", "base.json"))}"`,
-    );
+    ),
+  );
   if (trocado.includes("@alinhavo/")) {
     throw new Error(`${relative(raiz, arquivo)} ainda importa um pacote @alinhavo.`);
   }

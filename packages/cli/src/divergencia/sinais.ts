@@ -2,6 +2,7 @@ import { type ArquivoDoProjeto, linhaDe } from "../codigo/arquivos.js";
 import { COLUNAS_DE_CARTAO } from "../codigo/cartao.js";
 import { colunasDasMigracoes } from "../codigo/colunas.js";
 import { apagarComentariosETextos, lerMigracoes } from "../codigo/rls.js";
+import { pt, type Textos } from "../textos/index.js";
 
 /** Um trecho do projeto que indica qual deveria ser a resposta de uma pergunta. */
 export interface Sinal {
@@ -18,7 +19,7 @@ export interface Sinal {
 interface Regra {
   pergunta: string;
   sugestao: Record<string, string>;
-  descricao: string;
+  descricao: keyof Textos["divergencia"]["sinal"];
   dependencias?: RegExp;
   codigo?: RegExp;
   /** Procurado nas migrações sem comentários e sem o conteúdo de textos e funções. */
@@ -30,10 +31,10 @@ interface Regra {
 }
 
 export const COLUNAS_PESSOAIS =
-  /^(?:cpf|rg|cnh|passaporte|passport|email|e_mail|telefone|phone|phone_number|celular|whatsapp|endereco|address|logradouro|cep|zip_code|data_nascimento|data_de_nascimento|birth_date|birthdate|date_of_birth|nome_completo|full_name|first_name|last_name|sobrenome)$/;
+  /^(?:cpf|rg|cnh|passaporte|passport|email|e_mail|telefone|phone|phone_number|celular|whatsapp|endereco|address|logradouro|cep|zip_code|postal_code|postcode|home_address|data_nascimento|data_de_nascimento|birth_date|birthdate|date_of_birth|nome_completo|full_name|first_name|last_name|surname|sobrenome|ssn|social_security_number|national_id|drivers?_license|dob)$/;
 
 export const COLUNAS_SENSIVEIS =
-  /^(?:alergias?|allerg(?:y|ies)|medicamentos?|medications?|diagnostico|diagnosis|tipo_sanguineo|blood_type|doencas?|diseases?|prontuario|anamnese|religiao|religion|etnia|ethnicity|cor_raca|orientacao_sexual|sexual_orientation|biometria|biometrics?|impressao_digital|fingerprint|deficiencia|disability|gestante|pregnant)$/;
+  /^(?:alergias?|allerg(?:y|ies)|medicamentos?|medications?|diagnostico|diagnosis|tipo_sanguineo|blood_type|doencas?|diseases?|prontuario|anamnese|religiao|religion|etnia|ethnicity|cor_raca|orientacao_sexual|sexual_orientation|biometria|biometrics?|impressao_digital|fingerprint|deficiencia|disability|medical_history|health_conditions?|gestante|pregnant)$/;
 
 const CONTAS = { contas: "sim" };
 const PAGAMENTO_POR_PLATAFORMA = { pagamento: "plataforma" };
@@ -54,7 +55,7 @@ const REGRAS: Regra[] = [
   {
     pergunta: "papeis",
     sugestao: { ...CONTAS, papeis: "sim" },
-    descricao: "papel de usuário",
+    descricao: "papel",
     migracao:
       /\bcreate\s+type\s+(?:public\s*\.\s*)?"?(?:app_role|user_role|role|roles|papel|papeis)"?\s+as\s+enum\b/i,
     tabelas: /^(?:user_roles|roles|papeis|papeis_de_usuario)$/,
@@ -63,13 +64,13 @@ const REGRAS: Regra[] = [
   {
     pergunta: "outros_negocios",
     sugestao: { ...CONTAS, outros_negocios: "sim" },
-    descricao: "dados separados por empresa",
+    descricao: "empresa",
     colunas: /^(?:tenant_id|organization_id|org_id|workspace_id)$/,
   },
   {
     pergunta: "dados_pessoais",
     sugestao: { dados_pessoais: "sim" },
-    descricao: "coluna com dado pessoal",
+    descricao: "dadoPessoal",
     colunas: COLUNAS_PESSOAIS,
   },
   {
@@ -77,13 +78,13 @@ const REGRAS: Regra[] = [
     // pessoal. Vem depois das colunas, que convencem mais quando existem.
     pergunta: "dados_pessoais",
     sugestao: { dados_pessoais: "sim" },
-    descricao: "login, que guarda o e-mail de quem entra",
+    descricao: "emailDeLogin",
     ...LOGIN,
   },
   {
     pergunta: "dados_sensiveis",
     sugestao: { dados_pessoais: "sim", dados_sensiveis: "sim" },
-    descricao: "coluna com dado sensível",
+    descricao: "dadoSensivel",
     colunas: COLUNAS_SENSIVEIS,
   },
   {
@@ -99,13 +100,13 @@ const REGRAS: Regra[] = [
   {
     pergunta: "pagamento",
     sugestao: { pagamento: "guarda_dados" },
-    descricao: "coluna com dado de cartão",
+    descricao: "cartao",
     colunas: COLUNAS_DE_CARTAO,
   },
   {
     pergunta: "arquivos",
     sugestao: { arquivos: "sim" },
-    descricao: "envio de arquivo",
+    descricao: "arquivo",
     codigo:
       /\.storage\s*\.\s*from\s*\([^)]*\)\s*\.\s*(?:upload|uploadToSignedUrl|createSignedUploadUrl)\s*\(|\b(?:uploadBytes|uploadBytesResumable|uploadString)\s*\(|\btype\s*=\s*["'{`]*file["'}`]/,
     dependencias:
@@ -115,13 +116,13 @@ const REGRAS: Regra[] = [
   {
     pergunta: "texto_visivel",
     sugestao: { texto_visivel: "sim" },
-    descricao: "tabela de texto que outras pessoas leem",
+    descricao: "textoVisivel",
     tabelas: /^(?:comments|comentarios|reviews|avaliacoes|depoimentos|testimonials|posts)$/,
   },
   {
     pergunta: "formulario_aberto",
     sugestao: { formulario_aberto: "sim" },
-    descricao: "gravação sem login",
+    descricao: "semLogin",
     // Política de insert para quem não entrou, ou aberta a todos com check (true).
     migracao:
       /\bcreate\s+policy\b[^;]*?\bfor\s+(?:insert|all)\b(?:[^;]*?\bto\s+(?:[\w",\s]*\b)?anon\b|(?:(?!\bto\b)[^;])*?\bwith\s+check\s*\(\s*true\s*\)|[^;]*?\bto\s+public\b[^;]*?\bwith\s+check\s*\(\s*true\s*\))/i,
@@ -130,7 +131,7 @@ const REGRAS: Regra[] = [
   {
     pergunta: "servicos_externos",
     sugestao: { servicos_externos: "sim" },
-    descricao: "serviço externo",
+    descricao: "servico",
     dependencias:
       /^(?:resend|@sendgrid\/mail|nodemailer|postmark|mailgun\.js|@mailchimp\/[\w.-]+|twilio|openai|@anthropic-ai\/sdk|@google\/generative-ai|@google\/genai|ai|@ai-sdk\/[\w.-]+|@mistralai\/mistralai|groq-sdk|replicate|@react-google-maps\/api|@googlemaps\/[\w.-]+|@vis\.gl\/react-google-maps|mapbox-gl|react-map-gl|leaflet|react-leaflet|stripe|@stripe\/[\w.-]+|mercadopago|@mercadopago\/[\w.-]+|asaas|@paypal\/[\w.-]+)$/,
     codigo:
@@ -232,7 +233,7 @@ const resumir = (trecho: string) => {
   return uma.length > 60 ? `${uma.slice(0, 57)}...` : uma;
 };
 
-export function procurarSinais(arquivos: ArquivoDoProjeto[]): Sinal[] {
+export function procurarSinais(arquivos: ArquivoDoProjeto[], t: Textos = pt): Sinal[] {
   const migracoes = new Set(lerMigracoes(arquivos).map((m) => m.caminho));
   const codigo = arquivos.filter((a) => CODIGO.test(a.caminho) && !migracoes.has(a.caminho));
   const pacotes = dependencias(arquivos);
@@ -248,7 +249,7 @@ export function procurarSinais(arquivos: ArquivoDoProjeto[]): Sinal[] {
         sugestao,
         arquivo,
         linha,
-        evidencia: `${descricao} (${resumir(trecho)})`,
+        evidencia: `${t.divergencia.sinal[descricao]} (${resumir(trecho)})`,
       });
 
     if (regra.dependencias) {

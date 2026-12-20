@@ -1,3 +1,4 @@
+import { pt, type Textos } from "../textos/index.js";
 import { type ArquivoDoProjeto, linhaDe } from "./arquivos.js";
 import type { ProblemaDeCodigo } from "./problema.js";
 
@@ -166,12 +167,15 @@ export function tabelasSemRls(arquivos: ArquivoDoProjeto[]): TabelaCriada[] {
 }
 
 /** AC-03, pela leitura das migrações. Funciona sem o banco no ar. */
-export function conferirRlsNasMigracoes(arquivos: ArquivoDoProjeto[]): ProblemaDeCodigo[] {
+export function conferirRlsNasMigracoes(
+  arquivos: ArquivoDoProjeto[],
+  t: Textos = pt,
+): ProblemaDeCodigo[] {
   return tabelasSemRls(arquivos).map((tabela) => ({
     requisito: "AC-03",
     arquivo: tabela.arquivo,
     linha: tabela.linha,
-    mensagem: `A tabela ${tabela.nome} é criada aqui e nenhuma migração liga a Row Level Security nela.`,
-    pedidoDeCorrecao: `A tabela ${tabela.nome}, criada em ${tabela.arquivo}, está sem Row Level Security, e com a chave pública do app qualquer pessoa consegue ler e apagar o que está nela. Crie uma migração nova (não edite as que já rodaram) com "alter table ${tabela.nome} enable row level security;" e com políticas que liberem só o que cada tipo de visitante precisa. Uma tabela sem política nenhuma fica fechada, o que é melhor do que aberta.`,
+    mensagem: t.rls.semRls(tabela.nome),
+    pedidoDeCorrecao: t.rls.semRlsPedido(tabela.nome, tabela.arquivo),
   }));
 }

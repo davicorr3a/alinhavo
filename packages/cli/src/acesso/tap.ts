@@ -12,7 +12,16 @@ export interface Assercao {
 }
 
 const LINHA_TAP = /^(not )?ok \d+(?: - (.*?))?(?: # .*)?$/;
-const MARCACAO = /^alinhavo:\s*(?:([A-Za-z_]\w*)\.)?([A-Za-z_]\w*)\s+(permitido|negado)\b/i;
+const MARCACAO =
+  /^alinhavo:\s*(?:([A-Za-z_]\w*)\.)?([A-Za-z_]\w*)\s+(permitido|negado|allowed|denied)\b/i;
+
+// Vale nas duas línguas em qualquer projeto: a IA pode misturar.
+const CASOS: Record<string, Caso> = {
+  permitido: "permitido",
+  allowed: "permitido",
+  negado: "negado",
+  denied: "negado",
+};
 
 /**
  * A marcação fica na descrição da asserção, e não num comentário do SQL,
@@ -25,12 +34,13 @@ const MARCACAO = /^alinhavo:\s*(?:([A-Za-z_]\w*)\.)?([A-Za-z_]\w*)\s+(permitido|
  */
 export function lerMarcacao(descricao: string): Marcacao | undefined {
   const achado = MARCACAO.exec(descricao.trim());
-  if (!achado?.[2] || !achado[3]) return undefined;
+  const caso = CASOS[achado?.[3]?.toLowerCase() ?? ""];
+  if (!achado?.[2] || !caso) return undefined;
   const schema = achado[1]?.toLowerCase();
   const nome = achado[2].toLowerCase();
   return {
     tabela: schema && schema !== "public" ? `${schema}.${nome}` : nome,
-    caso: achado[3].toLowerCase() as Caso,
+    caso,
   };
 }
 
