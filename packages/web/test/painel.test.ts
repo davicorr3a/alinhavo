@@ -1,6 +1,6 @@
 import { gerarRequisitos, NAO_SEI, type Respostas } from "@alinhavo/motor";
 import { describe, expect, it } from "vitest";
-import { base } from "../lib/base";
+import { site } from "../idiomas/pt";
 import {
   ondeParou,
   perguntasVisiveis,
@@ -8,6 +8,8 @@ import {
   regrasQueJaValem,
   situacaoNaEntrevista,
 } from "../lib/painel";
+
+const { base } = site;
 
 const ids = (lista: { id: string }[]) => lista.map((x) => x.id).sort();
 

@@ -16,7 +16,9 @@
     "app",
     "lib",
     "componentes",
+    "idiomas",
     "telas",
+    "textos",
     "test",
     "next.config.ts",
     ".next/types/**/*.ts"

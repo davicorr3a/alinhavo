@@ -1,31 +1,32 @@
 "use client";
 
-import { NAO_SEI } from "@alinhavo/motor";
+import { type Base, NAO_SEI } from "@alinhavo/motor";
 import { useEffect, useRef, useState } from "react";
 import { SemRespostas } from "../componentes/SemRespostas";
-import { base } from "../lib/base";
+import { useSite } from "../lib/contexto";
 import { BARBEARIA } from "../lib/exemplo";
 import {
+  contarPorNivel,
   NIVEIS,
   ondeParou,
   perguntasVisiveis,
   proximaPergunta,
   regrasQueJaValem,
-  resumoDosNiveis,
   situacaoNaEntrevista,
 } from "../lib/painel";
-import { linkPara, useEstado } from "../lib/useEstado";
+import { useEstado } from "../lib/useEstado";
 
 const FIM = "fim";
 
 /** A pergunta pedida pelo endereço (vinda do "Mudar" do resumo), se existir. */
-function perguntaDoEndereco(): string | undefined {
+function perguntaDoEndereco(base: Base): string | undefined {
   const p = /(?:^#|&)p=([\w-]+)/.exec(window.location.hash)?.[1];
   return p && base.perguntas.some((q) => q.id === p) ? p : undefined;
 }
 
 export function Entrevista() {
-  const { estado, mudar } = useEstado();
+  const { base, t } = useSite();
+  const { estado, mudar, link } = useEstado();
   const [atual, setAtual] = useState<string>();
   const [novas, setNovas] = useState<string[]>([]);
   // Quem veio do "Mudar" do resumo já respondeu o resto: depois da resposta,
@@ -35,11 +36,11 @@ export function Entrevista() {
 
   useEffect(() => {
     if (estado && atual === undefined) {
-      const pedida = perguntaDoEndereco();
+      const pedida = perguntaDoEndereco(base);
       setDoResumo(pedida !== undefined);
       setAtual(pedida ?? ondeParou(base, estado.respostas) ?? FIM);
     }
-  }, [estado, atual]);
+  }, [estado, atual, base]);
 
   // Leva o foco para a pergunta nova, para quem usa leitor de tela ou teclado.
   useEffect(() => {
@@ -99,7 +100,7 @@ export function Entrevista() {
     <main className="conteudo pagina">
       <div className="progresso">
         <span className="miudo">
-          {fim ? "Todas as perguntas respondidas" : `Pergunta ${indice + 1} de ${visiveis.length}`}
+          {fim ? t.entrevista.todas : t.entrevista.pergunta(indice + 1, visiveis.length)}
         </span>
         <div className="pontos" aria-hidden="true">
           {visiveis.map((p, k) => (
@@ -129,7 +130,7 @@ export function Entrevista() {
               </div>
               <fieldset className="opcoes">
                 <legend className="so-leitor">{pergunta.texto}</legend>
-                {[...pergunta.opcoes, { id: NAO_SEI, texto: "Não sei" }].map((opcao) => (
+                {[...pergunta.opcoes, { id: NAO_SEI, texto: t.geral.naoSei }].map((opcao) => (
                   <button
                     key={opcao.id}
                     type="button"
@@ -143,35 +144,32 @@ export function Entrevista() {
                 ))}
               </fieldset>
               <details className="porque">
-                <summary>Por que essa pergunta importa</summary>
+                <summary>{t.entrevista.porque}</summary>
                 <p>{pergunta.porque}</p>
               </details>
               <div className="acoes">
                 {indice > 0 && (
                   <button type="button" className="botao-secundario" onClick={voltar}>
-                    Voltar
+                    {t.geral.voltar}
                   </button>
                 )}
-                <span className="miudo">
-                  Na dúvida, escolha "Não sei". A regra entra e você confere depois.
-                </span>
+                <span className="miudo">{t.entrevista.naDuvida}</span>
               </div>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               <h1 ref={titulo} tabIndex={-1} className="titulo-pagina">
-                Pronto. Seu app tem {valem.length} regras.
+                {t.entrevista.pronto(valem.length)}
               </h1>
               <p className="intro">
-                {resumoDosNiveis(valem)} Antes de levar para a sua ferramenta, dá para revisar as
-                respostas.
+                {t.entrevista.resumo(contarPorNivel(valem))} {t.entrevista.antes}
               </p>
               <div className="acoes">
-                <a href={linkPara("/regras/", estado)} className="botao">
-                  Ver as regras
+                <a href={link("regras")} className="botao">
+                  {t.geral.verRegras}
                 </a>
-                <a href={linkPara("/resumo/", estado)} className="botao-secundario">
-                  Revisar as respostas
+                <a href={link("resumo")} className="botao-secundario">
+                  {t.geral.revisar}
                 </a>
               </div>
               <div className="acoes">
@@ -183,7 +181,7 @@ export function Entrevista() {
                     setAtual(visiveis.at(-1)?.id ?? FIM);
                   }}
                 >
-                  Voltar à última pergunta
+                  {t.entrevista.ultima}
                 </button>
                 <button
                   type="button"
@@ -194,7 +192,7 @@ export function Entrevista() {
                     setAtual(base.perguntas[0]?.id ?? FIM);
                   }}
                 >
-                  Começar de novo
+                  {t.entrevista.deNovo}
                 </button>
               </div>
             </div>
@@ -209,33 +207,31 @@ export function Entrevista() {
                   setAtual(FIM);
                 }}
               >
-                Preencher com o exemplo da barbearia
+                {t.entrevista.exemplo}
               </button>
             </div>
           )}
         </section>
 
-        <aside className="lateral fixa cartao-alinhavo painel" aria-label="Regras do seu app">
+        <aside className="lateral fixa cartao-alinhavo painel" aria-label={t.geral.regrasDoApp}>
           <div className="topo">
-            <h2>Regras do seu app</h2>
+            <h2>{t.geral.regrasDoApp}</h2>
             <span className="miudo" aria-live="polite">
               {valem.length}
             </span>
           </div>
           {novas.length > 0 && (
             <p className="novas" aria-live="polite">
-              {novas.length === 1
-                ? "+1 regra com essa resposta"
-                : `+${novas.length} regras com essa resposta`}
+              {t.entrevista.novas(novas.length)}
             </p>
           )}
           {NIVEIS.map((nivel) => {
-            const doNivel = valem.filter((r) => r.nivel === nivel.id);
+            const doNivel = valem.filter((r) => r.nivel === nivel);
             if (doNivel.length === 0) return null;
             return (
-              <div key={nivel.id} className="grupo">
-                <span className={`etiqueta ${nivel.id}`}>
-                  {nivel.nome} ({doNivel.length})
+              <div key={nivel} className="grupo">
+                <span className={`etiqueta ${nivel}`}>
+                  {t.nivel[nivel].nome} ({doNivel.length})
                 </span>
                 {doNivel.map((r) => (
                   <div key={r.id} className={`regra${novas.includes(r.id) ? " nova" : ""}`}>
@@ -246,11 +242,7 @@ export function Entrevista() {
               </div>
             );
           })}
-          <p className="miudo">
-            {pendentes > 0
-              ? `${pendentes} ${pendentes === 1 ? "regra ainda depende" : "regras ainda dependem"} das próximas respostas.`
-              : "Nenhuma regra depende de outra resposta."}
-          </p>
+          <p className="miudo">{t.entrevista.pendentes(pendentes)}</p>
         </aside>
       </div>
     </main>

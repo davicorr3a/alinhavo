@@ -111,6 +111,13 @@ p {
 .cabecalho nav a:hover {
   color: var(--azul);
 }
+.cabecalho .ao-lado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 15px;
+  align-items: baseline;
+}
 .aviso-privado {
   font-size: 14px;
   color: var(--texto-3);

@@ -2,39 +2,36 @@
 
 import type { Formato } from "@alinhavo/motor";
 import Link from "next/link";
+import { useSite } from "../lib/contexto";
 import type { Banco } from "../lib/estado";
-import { linkPara, useEstado } from "../lib/useEstado";
+import { useEstado } from "../lib/useEstado";
+import type { Textos } from "../textos/pt";
 
-const FERRAMENTAS: { id: Formato | undefined; nome: string; descricao: string }[] = [
-  { id: "lovable", nome: "Lovable", descricao: "As regras vão para o Knowledge do projeto." },
-  { id: "bolt", nome: "Bolt", descricao: "As regras vão para as instruções do projeto." },
-  { id: "cursor", nome: "Cursor", descricao: "As regras vão para a pasta .cursor/rules." },
-  { id: "claude", nome: "Claude Code", descricao: "As regras vão para o CLAUDE.md." },
-  { id: "agents", nome: "Outro agente", descricao: "Qualquer ferramenta que leia o AGENTS.md." },
-  { id: undefined, nome: "Ainda não escolhi", descricao: "Você escolhe o formato no final." },
+const ferramentas = (t: Textos["ferramenta"]) => [
+  { id: "lovable" as Formato, nome: "Lovable", descricao: t.descricao.lovable },
+  { id: "bolt" as Formato, nome: "Bolt", descricao: t.descricao.bolt },
+  { id: "cursor" as Formato, nome: "Cursor", descricao: t.descricao.cursor },
+  { id: "claude" as Formato, nome: "Claude Code", descricao: t.descricao.claude },
+  { id: "agents" as Formato, nome: t.outroAgente, descricao: t.descricao.agents },
+  { id: undefined, nome: t.naoEscolhi, descricao: t.noFinal },
 ];
 
-const BANCOS: { id: Banco; nome: string }[] = [
-  { id: "supabase", nome: "Supabase" },
-  { id: "firebase", nome: "Firebase" },
-  { id: "nao_sei", nome: "Não sei" },
-];
+const BANCOS: readonly Banco[] = ["supabase", "firebase", "nao_sei"];
 
 export function Ferramenta() {
-  const { estado, mudar } = useEstado();
+  const { t, rotas } = useSite();
+  const { estado, mudar, link } = useEstado();
   if (!estado) return null;
 
   return (
     <main className="conteudo pagina" style={{ maxWidth: 880 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <h1 className="titulo-pagina">Onde você está construindo o app?</h1>
-        <p className="intro">
-          Isso só muda o formato da entrega no final. As perguntas são as mesmas para todo mundo.
-        </p>
+        <h1 className="titulo-pagina">{t.ferramenta.titulo}</h1>
+        <p className="intro">{t.ferramenta.intro}</p>
       </div>
       <fieldset className="escolhas">
-        <legend className="so-leitor">Ferramenta</legend>
-        {FERRAMENTAS.map((f) => (
+        <legend className="so-leitor">{t.ferramenta.legenda}</legend>
+        {ferramentas(t.ferramenta).map((f) => (
           <button
             key={f.nome}
             type="button"
@@ -53,40 +50,32 @@ export function Ferramenta() {
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <h2 style={{ fontSize: 22, fontWeight: 600 }}>E o banco de dados?</h2>
-          <p style={{ color: "var(--texto-2)" }}>
-            O Lovable e o Bolt costumam usar o Supabase. Se não souber, siga em frente: dá para
-            mudar depois.
-          </p>
+          <h2 style={{ fontSize: 22, fontWeight: 600 }}>{t.ferramenta.banco}</h2>
+          <p style={{ color: "var(--texto-2)" }}>{t.ferramenta.bancoTexto}</p>
         </div>
         <fieldset className="abas">
-          <legend className="so-leitor">Banco de dados</legend>
+          <legend className="so-leitor">{t.ferramenta.bancoLegenda}</legend>
           {BANCOS.map((b) => (
             <button
-              key={b.id}
+              key={b}
               type="button"
               className="aba"
-              aria-pressed={estado.banco === b.id}
-              onClick={() => mudar({ ...estado, banco: b.id })}
+              aria-pressed={estado.banco === b}
+              onClick={() => mudar({ ...estado, banco: b })}
             >
-              {b.nome}
+              {{ supabase: "Supabase", firebase: "Firebase", nao_sei: t.geral.naoSei }[b]}
             </button>
           ))}
         </fieldset>
-        {estado.banco === "firebase" && (
-          <p className="aviso">
-            Com o Firebase, a verificação automática por enquanto confere as regras de acesso pelo
-            texto delas. Os testes de acesso rodando no banco existem só para o Supabase.
-          </p>
-        )}
+        {estado.banco === "firebase" && <p className="aviso">{t.ferramenta.firebase}</p>}
       </div>
 
       <div className="acoes">
-        <Link href="/" className="botao-secundario">
-          Voltar
+        <Link href={rotas.inicio} className="botao-secundario">
+          {t.geral.voltar}
         </Link>
-        <a href={linkPara("/entrevista/", estado)} className="botao">
-          Ir para as perguntas
+        <a href={link("entrevista")} className="botao">
+          {t.ferramenta.seguir}
         </a>
       </div>
     </main>

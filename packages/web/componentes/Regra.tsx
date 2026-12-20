@@ -1,17 +1,18 @@
 import { dependeDeConferenciaManual, type Fonte, type Requisito } from "@alinhavo/motor";
-import { NIVEIS } from "../lib/painel";
+import { useSite } from "../lib/contexto";
 
 export function EtiquetaDeNivel({ requisito }: { requisito: Requisito }) {
-  const nivel = NIVEIS.find((n) => n.id === requisito.nivel);
-  return <span className={`etiqueta ${requisito.nivel}`}>{nivel?.singular}</span>;
+  const { t } = useSite();
+  return <span className={`etiqueta ${requisito.nivel}`}>{t.nivel[requisito.nivel].singular}</span>;
 }
 
 /** Como a regra é conferida de verdade, segundo o que a verificação da CLI cobre. */
 export function EtiquetaDeConferencia({ requisito }: { requisito: Requisito }) {
+  const { t } = useSite();
   return dependeDeConferenciaManual(requisito.id) ? (
-    <span className="etiqueta manual">Você confere com o roteiro</span>
+    <span className="etiqueta manual">{t.geral.voceConfere}</span>
   ) : (
-    <span className="etiqueta automatica">A verificação confere sozinha</span>
+    <span className="etiqueta automatica">{t.geral.confereSozinha}</span>
   );
 }
 
@@ -23,9 +24,10 @@ function nomeDaFonte(fonte: Fonte): string {
 }
 
 export function Fontes({ requisito }: { requisito: Requisito }) {
+  const { t } = useSite();
   return (
     <p className="fontes">
-      Fontes:{" "}
+      {t.geral.fontes}{" "}
       {requisito.fontes.map((fonte, i) => (
         <span key={`${fonte.tipo}-${fonte.id}`}>
           {i > 0 && " · "}

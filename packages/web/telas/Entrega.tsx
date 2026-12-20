@@ -1,11 +1,10 @@
 "use client";
 
 import { codificarRespostas, type Formato, gerarEntrega, gerarRequisitos } from "@alinhavo/motor";
-import type { ReactNode } from "react";
 import { BotaoBaixar, BotaoCopiar } from "../componentes/BotaoCopiar";
 import { SemRespostas } from "../componentes/SemRespostas";
-import { base } from "../lib/base";
-import { linkPara, useEstado } from "../lib/useEstado";
+import { useSite } from "../lib/contexto";
+import { useEstado } from "../lib/useEstado";
 
 const ORDEM: Formato[] = ["lovable", "bolt", "cursor", "claude", "agents", "skill"];
 
@@ -18,36 +17,9 @@ const NOME_DA_ABA: Record<Formato, string> = {
   skill: "Skill (SKILL.md)",
 };
 
-function passos(formato: Formato, arquivo?: string): ReactNode[] {
-  switch (formato) {
-    case "lovable":
-      return [
-        "Abra o projeto no Lovable e entre nas configurações do projeto.",
-        "Em Knowledge, cole o texto abaixo e salve.",
-        "Peça o app normalmente. O Lovable passa a seguir as regras em cada mudança.",
-      ];
-    case "bolt":
-      return [
-        "Abra o projeto no Bolt e entre nas configurações do projeto.",
-        "Nas instruções do projeto, cole o texto abaixo e salve.",
-        "Peça o app normalmente. O Bolt passa a seguir as regras em cada mudança.",
-      ];
-    default:
-      return [
-        <>
-          Na pasta do projeto, rode o comando abaixo. Ele grava as respostas no seguranca.json e as
-          regras em <code className="mono">{arquivo}</code>, sem apagar o que já estiver no arquivo.
-        </>,
-        <>
-          Se preferir, baixe o texto abaixo e salve em <code className="mono">{arquivo}</code>.
-        </>,
-        "Peça o app normalmente. A ferramenta lê o arquivo em cada pedido.",
-      ];
-  }
-}
-
 export function Entrega() {
-  const { estado, mudar } = useEstado();
+  const { idioma, base, t } = useSite();
+  const { estado, mudar, link } = useEstado();
   if (!estado) return null;
   if (estado.erro || Object.keys(estado.respostas).length === 0) {
     return (
@@ -60,21 +32,18 @@ export function Entrega() {
   const formato = estado.ferramenta ?? "lovable";
   const entrega = gerarEntrega(base, estado.respostas, formato);
   const total = gerarRequisitos(base, estado.respostas).length;
-  const codigo = codificarRespostas(base.versao, estado.respostas);
-  const comando = `npx alinhavo init ${codigo}${entrega.arquivo ? ` --formato ${formato}` : ""}`;
-  const nomeDoArquivo = entrega.arquivo?.split("/").at(-1) ?? `regras-${formato}.md`;
+  const codigo = codificarRespostas(base.versao, estado.respostas, idioma);
+  const comando = `npx alinhavo init ${codigo}${entrega.arquivo ? ` ${t.entrega.opcaoDoFormato} ${formato}` : ""}`;
+  const nomeDoArquivo = entrega.arquivo?.split("/").at(-1) ?? t.entrega.arquivoParaBaixar(formato);
 
   return (
     <main className="conteudo pagina">
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <h1 className="titulo-pagina">Leve as regras para {NOME_DA_ABA[formato]}</h1>
-        <p className="intro">
-          O texto abaixo é escrito para a IA, não para você. Colado no lugar certo, ele vale para
-          todo pedido que você fizer no projeto, sem precisar repetir.
-        </p>
+        <h1 className="titulo-pagina">{t.entrega.titulo(NOME_DA_ABA[formato])}</h1>
+        <p className="intro">{t.entrega.intro}</p>
       </div>
       <fieldset className="abas">
-        <legend className="so-leitor">Formato</legend>
+        <legend className="so-leitor">{t.entrega.legenda}</legend>
         {ORDEM.map((f) => (
           <button
             key={f}
@@ -100,7 +69,7 @@ export function Entrega() {
               fontSize: 17,
             }}
           >
-            {passos(formato, entrega.arquivo).map((passo, i) => (
+            {t.entrega.passos(formato, entrega.arquivo).map((passo, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a lista é fixa para cada formato
               <li key={i}>{passo}</li>
             ))}
@@ -108,17 +77,15 @@ export function Entrega() {
           {entrega.arquivo && (
             <div className="linha-comando">
               <p className="comando">{comando}</p>
-              <BotaoCopiar texto={comando} rotulo="Copiar comando" classe="botao" />
+              <BotaoCopiar texto={comando} rotulo={t.entrega.copiarComando} classe="botao" />
             </div>
           )}
           <div className="bloco-texto">
             <div className="barra">
-              <span>
-                {entrega.arquivo ? entrega.arquivo : "Texto para colar"}, {total} regras
-              </span>
+              <span>{t.entrega.barra(entrega.arquivo ?? t.entrega.textoParaColar, total)}</span>
               <div className="acoes" style={{ gap: 8 }}>
                 <BotaoBaixar texto={entrega.texto} arquivo={nomeDoArquivo} />
-                <BotaoCopiar texto={entrega.texto} rotulo="Copiar texto" classe="botao" />
+                <BotaoCopiar texto={entrega.texto} rotulo={t.entrega.copiarTexto} classe="botao" />
               </div>
             </div>
             <pre>{entrega.texto}</pre>
@@ -126,33 +93,25 @@ export function Entrega() {
         </section>
         <aside className="lateral fixa">
           <div className="cartao">
-            <h2 style={{ fontSize: 20, fontWeight: 600 }}>Para conferir depois</h2>
+            <h2 style={{ fontSize: 20, fontWeight: 600 }}>{t.entrega.depois}</h2>
             <p style={{ color: "var(--texto-2)" }}>
-              {entrega.arquivo
-                ? "O mesmo comando dos passos grava as respostas no arquivo seguranca.json, que é o que a verificação lê."
-                : "Quando o código estiver no GitHub ou no seu computador, rode este comando na pasta do projeto. Ele grava as respostas no arquivo seguranca.json, que é o que a verificação lê."}
+              {entrega.arquivo ? t.entrega.mesmoComando : t.entrega.outroComando}
             </p>
             {!entrega.arquivo && <p className="comando">{comando}</p>}
             <div className="acoes">
-              {!entrega.arquivo && <BotaoCopiar texto={comando} rotulo="Copiar comando" />}
-              <a href={linkPara("/conferir/", estado)}>Como funciona a verificação</a>
+              {!entrega.arquivo && <BotaoCopiar texto={comando} rotulo={t.entrega.copiarComando} />}
+              <a href={link("conferir")}>{t.entrega.comoFunciona}</a>
             </div>
           </div>
           <div className="cartao">
-            <h2 style={{ fontSize: 20, fontWeight: 600 }}>O app já existe?</h2>
-            <p style={{ color: "var(--texto-2)" }}>
-              Cole o texto do mesmo jeito e peça para a IA revisar o que já foi feito contra as
-              regras críticas, uma de cada vez.
-            </p>
+            <h2 style={{ fontSize: 20, fontWeight: 600 }}>{t.entrega.jaExiste}</h2>
+            <p style={{ color: "var(--texto-2)" }}>{t.entrega.jaExisteTexto}</p>
           </div>
           <div className="cartao">
-            <h2 style={{ fontSize: 20, fontWeight: 600 }}>Depois de construir</h2>
-            <p style={{ color: "var(--texto-2)" }}>
-              Parte das regras você confere olhando a configuração ou usando o app. O roteiro guiado
-              diz o que olhar em cada uma.
-            </p>
-            <a href={linkPara("/roteiro/", estado)} className="botao-secundario">
-              Abrir o roteiro guiado
+            <h2 style={{ fontSize: 20, fontWeight: 600 }}>{t.entrega.construido}</h2>
+            <p style={{ color: "var(--texto-2)" }}>{t.entrega.construidoTexto}</p>
+            <a href={link("roteiro")} className="botao-secundario">
+              {t.geral.abrirRoteiro}
             </a>
           </div>
         </aside>

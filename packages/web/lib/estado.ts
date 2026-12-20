@@ -7,6 +7,7 @@ import {
   type Respostas,
   validarRespostas,
 } from "@alinhavo/motor";
+import type { Site } from "./site";
 
 export type Banco = "supabase" | "firebase" | "nao_sei";
 export type Marcacao = "conferido" | "falta";
@@ -39,24 +40,21 @@ function parametros(fragmento: string): Map<string, string> {
   return mapa;
 }
 
-export function lerEstado(fragmento: string, base: Base): Estado {
+export function lerEstado(fragmento: string, { base, t }: Pick<Site, "base" | "t">): Estado {
   const p = parametros(fragmento);
   const estado: Estado = { respostas: {}, marcacoes: {} };
 
   const codigo = p.get("r");
   if (codigo) {
     try {
-      const { versao, respostas } = decodificarRespostas(codigo);
+      const { versao, respostas } = decodificarRespostas(codigo, base.idioma);
       if (versao !== base.versao) {
-        throw new Error(
-          `As respostas deste link são da versão ${versao} das perguntas, e a atual é a ${base.versao}. Responda a entrevista de novo para ter as regras atualizadas.`,
-        );
+        throw new Error(t.erros.outraVersao(versao, base.versao));
       }
       validarRespostas(base, respostas);
       estado.respostas = respostas;
     } catch (erro) {
-      estado.erro =
-        erro instanceof Error ? erro.message : "Não consegui ler as respostas deste link.";
+      estado.erro = erro instanceof Error ? erro.message : t.erros.ilegivel;
     }
   }
 

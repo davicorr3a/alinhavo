@@ -53,36 +53,10 @@ export function ondeParou(base: Base, respostas: Respostas): string | undefined 
   return perguntasVisiveis(base, respostas).find((p) => respostas[p.id] === undefined)?.id;
 }
 
-export const NIVEIS: { id: Nivel; nome: string; singular: string; explicacao: string }[] = [
-  {
-    id: "critico",
-    nome: "Críticas",
-    singular: "Crítica",
-    explicacao: "Se faltar, qualquer pessoa pode ver ou mudar dados que não são dela.",
-  },
-  {
-    id: "importante",
-    nome: "Importantes",
-    singular: "Importante",
-    explicacao: "Fecham caminhos comuns de ataque e cumprem a LGPD.",
-  },
-  {
-    id: "basico",
-    nome: "Básicas",
-    singular: "Básica",
-    explicacao:
-      "Cuidados simples que evitam problemas comuns e ajudam a reagir quando algo dá errado.",
-  },
-];
+export const NIVEIS: readonly Nivel[] = ["critico", "importante", "basico"];
 
 export function contarPorNivel(requisitos: Requisito[]): Record<Nivel, number> {
   const contagem: Record<Nivel, number> = { critico: 0, importante: 0, basico: 0 };
   for (const r of requisitos) contagem[r.nivel]++;
   return contagem;
-}
-
-export function resumoDosNiveis(requisitos: Requisito[]): string {
-  const c = contarPorNivel(requisitos);
-  const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-  return `${plural(c.critico, "crítica", "críticas")}, ${plural(c.importante, "importante", "importantes")} e ${plural(c.basico, "básica", "básicas")}.`;
 }

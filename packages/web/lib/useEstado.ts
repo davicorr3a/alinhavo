@@ -1,29 +1,23 @@
 "use client";
 
+import type { Base } from "@alinhavo/motor";
 import { useCallback, useSyncExternalStore } from "react";
-import { base } from "./base";
+import { useSite } from "./contexto";
 import { type Estado, escreverEstado, lerEstado } from "./estado";
-
-const MUDOU = "alinhavo:estado";
-
-function assinar(avisar: () => void) {
-  window.addEventListener("hashchange", avisar);
-  window.addEventListener(MUDOU, avisar);
-  return () => {
-    window.removeEventListener("hashchange", avisar);
-    window.removeEventListener(MUDOU, avisar);
-  };
-}
+import { assinarFragmento, MUDOU } from "./fragmento";
+import type { Pagina, Site } from "./site";
 
 // O mesmo fragmento devolve o mesmo objeto, como o React exige do snapshot.
 let ultimoFragmento: string | undefined;
+let ultimaBase: Base | undefined;
 let ultimoEstado: Estado | undefined;
 
-function estadoAtual(): Estado {
+function estadoAtual(site: Site): Estado {
   const fragmento = window.location.hash;
-  if (fragmento !== ultimoFragmento || !ultimoEstado) {
+  if (fragmento !== ultimoFragmento || site.base !== ultimaBase || !ultimoEstado) {
     ultimoFragmento = fragmento;
-    ultimoEstado = lerEstado(fragmento, base);
+    ultimaBase = site.base;
+    ultimoEstado = lerEstado(fragmento, site);
   }
   return ultimoEstado;
 }
@@ -35,26 +29,35 @@ function estadoAtual(): Estado {
  * de piscar a tela de "sem respostas".
  */
 export function useEstado() {
-  const estado = useSyncExternalStore(assinar, estadoAtual, () => undefined);
+  const site = useSite();
+  const { base, rotas } = site;
+  const estado = useSyncExternalStore(
+    assinarFragmento,
+    () => estadoAtual(site),
+    () => undefined,
+  );
 
-  const mudar = useCallback((novo: Estado) => {
-    const fragmento = escreverEstado(novo, base);
-    // replaceState para o botão de voltar do navegador sair da entrevista, e
-    // não desfazer uma resposta por vez.
-    window.history.replaceState(null, "", `${window.location.pathname}${fragmento}`);
-    window.dispatchEvent(new Event(MUDOU));
-  }, []);
+  const mudar = useCallback(
+    (novo: Estado) => {
+      const fragmento = escreverEstado(novo, base);
+      // replaceState para o botão de voltar do navegador sair da entrevista, e
+      // não desfazer uma resposta por vez.
+      window.history.replaceState(null, "", `${window.location.pathname}${fragmento}`);
+      window.dispatchEvent(new Event(MUDOU));
+    },
+    [base],
+  );
 
-  return { estado, mudar };
-}
+  /**
+   * O endereço de outra tela levando o estado junto. Use com `<a>`, e não com o
+   * Link do Next: quando uma versão nova do site entra no ar com a página aberta,
+   * o Link recarrega sem o fragmento, e as respostas se perdem.
+   */
+  const link = (pagina: Pagina, extra = ""): string => {
+    const fragmento = estado ? escreverEstado(estado, base) : "";
+    const junto = [fragmento.replace(/^#/, ""), extra].filter(Boolean).join("&");
+    return junto ? `${rotas[pagina]}#${junto}` : rotas[pagina];
+  };
 
-/**
- * O endereço de outra tela levando o estado junto. Use com `<a>`, e não com o
- * Link do Next: quando uma versão nova do site entra no ar com a página aberta,
- * o Link recarrega sem o fragmento, e as respostas se perdem.
- */
-export function linkPara(caminho: string, estado: Estado | undefined, extra = ""): string {
-  const fragmento = estado ? escreverEstado(estado, base) : "";
-  const junto = [fragmento.replace(/^#/, ""), extra].filter(Boolean).join("&");
-  return junto ? `${caminho}#${junto}` : caminho;
+  return { estado, mudar, link };
 }
