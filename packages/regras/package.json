@@ -5,7 +5,8 @@
   "type": "module",
   "license": "CC-BY-SA-4.0",
   "exports": {
-    "./base.json": "./dist/base.json"
+    "./base.json": "./dist/base.json",
+    "./base.en.json": "./dist/base.en.json"
   },
   "files": [
     "dist",

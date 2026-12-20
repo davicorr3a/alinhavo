@@ -1,0 +1,39 @@
+# Security rules for this app
+
+These rules were defined with Alinhavo from an interview about the business. Follow all of them in everything you build or change in this project, even when the request doesn't mention security. If a rule can't be met, say so before going ahead and explain why. Never say the app is secure: say which of these rules are met and which are still missing.
+
+## About the app
+
+Answers from the interview. Where the answer was "I'm not sure", treat it as a yes: the rules tied to it still apply.
+
+{{perfil}}
+
+{{regras}}
+{{#testes_de_acesso}}
+
+## Database access tests
+
+Access rules are only worth something with tests that prove they work. If the project uses Supabase, write pgTAP tests in supabase/tests/<table>.test.sql for every table with user data:
+
+- Each file starts with begin; and ends with select * from finish(); rollback;.
+- Create two test users in auth.users and act as one of them with set local role authenticated and set local request.jwt.claims.
+- Check what that user can do with their own rows and what they can't do with the other user's rows: read, create in their name, change and delete. Also check that someone who hasn't signed in (set local role anon) can't read or write anything in these tables.
+- The database may already have development data or data from other tests. Don't count all the rows in the table: check only the rows the test itself created, filtering by their ids or by the test users.
+- Each assertion's description starts with "alinhavo: <table> allowed" or "alinhavo: <table> denied", with the table name exactly as it is in the database, followed by what the assertion checks, as fixed text in single quotes.
+- Only tables in the public schema get this marker. Tests for files (storage.objects) or other schemas are welcome, but without "alinhavo:" in the description.
+- The access attempt happens inside the assertion itself, never in a separate statement before it. Use throws_ok or is_empty for what the database must block. For update and delete, count the affected rows with a CTE at the start of the query: with changed as (update ... returning 1) select is((select count(*)::int from changed), 0, 'alinhavo: <table> denied, ...'). Postgres doesn't accept update or delete inside a subselect.
+- Each marked assertion has to fail if the table's access rule is removed. Tests of other rules, like opening hours or duplicates, don't get the marker.
+- Run the whole file with supabase test db before saying the tests pass.
+
+If the project uses Firebase, write tests for the rules with the Firebase emulator that try to read and write another user's data, and without signing in, and check that the attempts fail.
+{{/testes_de_acesso}}
+{{#terminal}}
+
+## Verification
+
+This project is checked by Alinhavo. The seguranca.json file, in the root folder, stores the interview answers. If it doesn't exist, create it with:
+
+    npx alinhavo init {{codigo}}
+
+After changing the database, the access rules, the sign-in or the service keys, run npx alinhavo check and fix whatever fails. Each failure comes with a fix request: follow it instead of changing the test just to make it pass.
+{{/terminal}}

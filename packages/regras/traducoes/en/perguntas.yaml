@@ -1,0 +1,149 @@
+# Só os textos. Ordem, opções e condições vêm de perguntas/perguntas.yaml.
+
+- id: publico
+  texto: Who will use the app, besides you?
+  ajuda: Think of the people who open the app day to day, not the ones who only see an ad for it.
+  porque: An app only your team uses is still on the internet. Anyone who finds the address can open it, so every internal part has to require signing in.
+  opcoes:
+    - id: so_eu
+      texto: Just me
+    - id: equipe
+      texto: Only people on my team
+    - id: clientes
+      texto: Customers or the public
+    - id: ambos
+      texto: Customers and people on my team
+
+- id: contas
+  texto: Will people create an account and sign in to the app?
+  ajuda: Any way of signing in counts, with a password, an email link or a Google account. If only some people sign in, like your team or just you to see the orders or sign-ups, the answer is yes.
+  porque: Once there are accounts, each person may only see and change what is theirs, and that has to be enforced in the database, not on the screen.
+  opcoes:
+    - id: sim
+      texto: "Yes"
+      exemplo: Customers sign in to see their own bookings.
+    - id: nao
+      texto: No, anyone uses it without signing in
+      exemplo: A page with a contact form.
+
+- id: forma_de_entrar
+  texto: How do people sign in?
+  ajuda: '"Link or code" means the person types their email and gets a link to click, without creating a password.'
+  porque: Each way of signing in has a different weak spot. Passwords need a limit on attempts and a recovery flow that can't be tricked; links need to expire and work only once.
+  opcoes:
+    - id: senha
+      texto: With an email and a password they create
+    - id: social
+      texto: With a Google, Apple or similar account
+    - id: link
+      texto: They get a link or code by email or phone, with no password
+    - id: varias
+      texto: More than one of these
+
+- id: dados_de_cada_um
+  texto: Can what each person adds to the app be seen by the other people who sign in?
+  ajuda: Think only of what people add themselves (orders, bookings, messages, photos). Things only the owner or a manager can see come in the next question.
+  porque: This is where most apps built with AI leak data. If each person only sees their own, that rule has to be in the database.
+  opcoes:
+    - id: nao
+      texto: No, each person only sees what is theirs
+    - id: parte
+      texto: Some of it yes, some of it no
+      exemplo: Reviews are visible to everyone, orders are not.
+    - id: sim
+      texto: Yes, everyone who signs in sees everything
+      exemplo: A stock spreadsheet shared by the team.
+
+- id: papeis
+  texto: Does anyone have more power than the others in the app, like an owner, a manager or a teacher?
+  ajuda: More power means seeing what others can't, or being able to delete, approve and change what belongs to others.
+  porque: If the app only hides the manager's button, anyone can do what the manager does. Each person's role has to be checked on the server, and nobody can change their own role.
+  opcoes:
+    - id: sim
+      texto: "Yes"
+    - id: nao
+      texto: No, everyone can do the same things
+
+- id: outros_negocios
+  texto: Will you offer the app to other businesses, each with its own customers and data?
+  ajuda: For example, a booking system that several barbershops subscribe to. If the app is only for your business, the answer is no.
+  porque: When several businesses use the same app, one must never see another's data, and that needs an extra separation in the database.
+  opcoes:
+    - id: sim
+      texto: "Yes"
+    - id: nao
+      texto: No, the app is only for my business
+
+- id: dados_pessoais
+  texto: Does the app store data that identifies someone?
+  ajuda: Name, phone number, email, ID number, address, photo. Data about employees counts too, like the name and email they use to sign in.
+  porque: Personal data puts the app under data protection laws. Brazil's, the LGPD, requires security measures from the design stage, and many countries have a similar law.
+  opcoes:
+    - id: sim
+      texto: "Yes"
+    - id: nao
+      texto: "No"
+
+- id: dados_sensiveis
+  texto: Is any of this data about health, religion, racial origin, sex life, political opinion, fingerprints or faces, or does it belong to a child or teenager?
+  ajuda: '"Reason for the appointment", "allergies" and "blood type" are health data.'
+  porque: Data protection laws ask for more care with this kind of data. Brazil's LGPD calls the first group sensitive and gives special protection to children's and teenagers' data. Children's data needs the permission of a parent or guardian.
+  opcoes:
+    - id: sim
+      texto: "Yes"
+    - id: nao
+      texto: "No"
+
+- id: pagamento
+  texto: Does the app take payments, even if another platform does the charging?
+  ajuda: It also counts when the person pays on another site, like Gumroad, PayPal or a payment link, and the app unlocks something afterwards.
+  porque: If the price or the unlocking depends on what the browser sends, someone can pay less or unlock without paying. The app should also never store card numbers.
+  opcoes:
+    - id: nao
+      texto: No, payment doesn't go through the app
+      exemplo: Customers pay at the counter.
+    - id: plataforma
+      texto: Yes, through a payment or sales platform
+      exemplo: Stripe, PayPal, Mercado Pago.
+    - id: guarda_dados
+      texto: Yes, and the app stores card or bank account details
+
+- id: arquivos
+  texto: Do people upload files in the app, like photos, documents or videos?
+  ajuda: Profile pictures and photos in reviews count too.
+  porque: Files live in a folder separate from the database, which is often open to anyone from the start. File type and size also need limits.
+  opcoes:
+    - id: sim
+      texto: "Yes"
+    - id: nao
+      texto: "No"
+
+- id: texto_visivel
+  texto: Does what one person writes show up for others?
+  ajuda: Comments, reviews, messages, public profiles. Notes between people on the team count too.
+  porque: Text written by one person and shown to another can carry hidden code, which runs in the browser of whoever reads it.
+  opcoes:
+    - id: sim
+      texto: "Yes"
+    - id: nao
+      texto: "No"
+
+- id: formulario_aberto
+  texto: Is there any part that anyone can use without signing in and that saves something?
+  ajuda: Contact form, event sign-up, waiting list, quote request, checkout without an account.
+  porque: What anyone can send can also be sent a thousand times by a bot, or used to write things to the database that shouldn't be there.
+  opcoes:
+    - id: sim
+      texto: "Yes"
+    - id: nao
+      texto: "No"
+
+- id: servicos_externos
+  texto: Will the app send messages or use another platform behind the scenes?
+  ajuda: Sending automatic emails or WhatsApp messages, showing maps, hosting videos, using artificial intelligence, charging through a platform. Your personal WhatsApp, used by hand, doesn't count.
+  porque: These platforms give the app a secret key. If it ends up in the browser code, anyone can copy it and use it in your name, and sometimes on your bill.
+  opcoes:
+    - id: sim
+      texto: "Yes"
+    - id: nao
+      texto: "No"

@@ -1,4 +1,5 @@
 import { codificarRespostas } from "./codificacao.js";
+import { IDIOMA_PADRAO, type Idioma, TEXTOS } from "./idioma.js";
 import { gerarRequisitos, perguntaVisivel } from "./requisitos.js";
 import { type Base, NAO_SEI, type Nivel, type Requisito, type Respostas } from "./tipos.js";
 
@@ -29,11 +30,20 @@ export interface Entrega {
   texto: string;
 }
 
-const TITULOS: Record<Nivel, string> = {
-  critico: "Regras críticas",
-  importante: "Regras importantes",
-  basico: "Regras básicas",
-};
+const NIVEIS: readonly Nivel[] = ["critico", "importante", "basico"];
+
+/**
+ * O caminho do arquivo que a ferramenta lê, ou undefined para as que recebem o
+ * texto colado. A pasta da skill leva o nome dela, que muda com o idioma.
+ */
+export function arquivoDaEntrega(
+  formato: Formato,
+  idioma: Idioma = IDIOMA_PADRAO,
+): string | undefined {
+  if (formato === "skill" && idioma === "en") return ".claude/skills/security-rules/SKILL.md";
+  const destino = FORMATOS[formato];
+  return "arquivo" in destino ? destino.arquivo : undefined;
+}
 
 /**
  * Preenche um modelo. `{{nome}}` vira o valor; `{{#nome}}...{{/nome}}` fica só
@@ -67,15 +77,16 @@ export function descreverRespostas(
   base: Base,
   respostas: Respostas,
 ): { pergunta: string; resposta: string }[] {
+  const textos = TEXTOS[base.idioma ?? IDIOMA_PADRAO];
   return base.perguntas
     .filter((p) => perguntaVisivel(base, p.id, respostas))
     .map((p) => {
       const resposta = respostas[p.id];
       const texto =
         resposta === undefined
-          ? "Sem resposta"
+          ? textos.semResposta
           : resposta === NAO_SEI
-            ? "Não sei"
+            ? textos.naoSei
             : (p.opcoes.find((o) => o.id === resposta)?.texto ?? resposta);
       return { pergunta: p.texto, resposta: comPonto(texto) };
     });
@@ -87,20 +98,20 @@ function perfil(base: Base, respostas: Respostas): string {
     .join("\n");
 }
 
-function listaDeRegras(requisitos: Requisito[]): string {
-  return (Object.keys(TITULOS) as Nivel[])
-    .map((nivel) => {
-      const doNivel = requisitos.filter((r) => r.nivel === nivel);
-      if (doNivel.length === 0) return "";
-      const itens = doNivel.map((r) => `### ${r.id}. ${r.titulo}\n\n${r.pedidoDeCorrecao}`);
-      return `## ${TITULOS[nivel]}\n\n${itens.join("\n\n")}\n`;
-    })
+function listaDeRegras(requisitos: Requisito[], idioma: Idioma): string {
+  return NIVEIS.map((nivel) => {
+    const doNivel = requisitos.filter((r) => r.nivel === nivel);
+    if (doNivel.length === 0) return "";
+    const itens = doNivel.map((r) => `### ${r.id}. ${r.titulo}\n\n${r.pedidoDeCorrecao}`);
+    return `## ${TEXTOS[idioma].titulos[nivel]}\n\n${itens.join("\n\n")}\n`;
+  })
     .filter(Boolean)
     .join("\n");
 }
 
 /** O texto que a ferramenta de IA recebe, no formato que ela lê. */
 export function gerarEntrega(base: Base, respostas: Respostas, formato: Formato): Entrega {
+  const idioma = base.idioma ?? IDIOMA_PADRAO;
   const corpo = base.modelos?.corpo;
   const envoltorio = base.modelos?.[formato];
   if (corpo === undefined || envoltorio === undefined) {
@@ -110,7 +121,7 @@ export function gerarEntrega(base: Base, respostas: Respostas, formato: Formato)
   const destino = FORMATOS[formato];
   const valores = {
     perfil: perfil(base, respostas),
-    regras: listaDeRegras(requisitos),
+    regras: listaDeRegras(requisitos, idioma),
     // A seção de testes só faz sentido quando alguma regra de acesso depende
     // das respostas (contas, papéis, formulário aberto). A Row Level Security
     // ligada vale para todo app e não pede teste escrito pela IA.
@@ -118,15 +129,16 @@ export function gerarEntrega(base: Base, respostas: Respostas, formato: Formato)
       (r) => r.verificacao.camada === "testes-de-acesso" && (r.quando?.length ?? 0) > 0,
     ),
     terminal: destino.terminal,
-    codigo: codificarRespostas(base.versao, respostas),
+    codigo: codificarRespostas(base.versao, respostas, idioma),
   };
   const texto = preencherModelo(envoltorio, { corpo: preencherModelo(corpo, valores) })
     .replace(/\r\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trimEnd();
+  const arquivo = arquivoDaEntrega(formato, idioma);
   return {
     formato,
-    ...("arquivo" in destino && { arquivo: destino.arquivo }),
+    ...(arquivo && { arquivo }),
     texto: `${texto}\n`,
   };
 }

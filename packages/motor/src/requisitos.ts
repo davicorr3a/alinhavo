@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO, TEXTOS } from "./idioma.js";
 import {
   type Base,
   type Condicao,
@@ -56,16 +57,15 @@ export class RespostaInvalida extends Error {
 
 /** Recusa perguntas e opções que a base não conhece, para um arquivo antigo ou editado à mão não passar calado. */
 export function validarRespostas(base: Base, respostas: Respostas): void {
+  const textos = TEXTOS[base.idioma ?? IDIOMA_PADRAO];
   for (const [idPergunta, resposta] of Object.entries(respostas)) {
     const pergunta = base.perguntas.find((p) => p.id === idPergunta);
     if (!pergunta) {
-      throw new RespostaInvalida(
-        `A pergunta "${idPergunta}" não existe na versão ${base.versao} das regras.`,
-      );
+      throw new RespostaInvalida(textos.perguntaDesconhecida(idPergunta, base.versao));
     }
     const opcaoExiste = resposta === NAO_SEI || pergunta.opcoes.some((o) => o.id === resposta);
     if (!opcaoExiste) {
-      throw new RespostaInvalida(`"${resposta}" não é uma opção da pergunta "${idPergunta}".`);
+      throw new RespostaInvalida(textos.opcaoDesconhecida(resposta, idPergunta));
     }
   }
 }

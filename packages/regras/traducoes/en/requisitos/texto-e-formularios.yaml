@@ -1,0 +1,35 @@
+- id: TXT-01
+  titulo: What a person writes is shown as text, never as code
+  porque: A comment with hidden code, if shown as HTML, runs in the browser of whoever reads it and can steal their session.
+  como: Looks in the code for dangerouslySetInnerHTML, innerHTML, v-html and similar receiving text that came from the database or from users.
+  pedidoDeCorrecao: Show all text written by users (comments, reviews, names, messages) as plain text, letting React or the framework escape the content. Remove dangerouslySetInnerHTML, innerHTML and similar where the content comes from users. Write a test that saves a comment with <script> and checks that it is shown as text.
+
+- id: TXT-02
+  titulo: Formatted text is sanitized before it is shown
+  porque: An editor with bold, links and images, or text in Markdown, has to become HTML at some point. Without sanitizing, that is how hidden code gets in.
+  como: When the app turns user text into HTML (rich editor or Markdown), checks whether a sanitizing library is used before showing it.
+  pedidoDeCorrecao: If the app accepts formatted text (rich editor or Markdown), pass the generated HTML through a well-known sanitizing library, like DOMPurify, before showing it, and accept only links that start with https:// or http://.
+
+- id: TXT-03
+  titulo: Submitted text has a maximum length enforced in the database
+  porque: Without a limit, a single submission with millions of characters freezes the page for everyone who opens that comment.
+  como: Checks in the migrations whether the text columns written by users have a length limit.
+  pedidoDeCorrecao: Set a maximum length for each text field written by users and enforce that limit in the database, with a check constraint on the column, in addition to the message on the screen.
+
+- id: FORM-01
+  titulo: People who haven't signed in can only submit the form, never read what others submitted
+  porque: For an open form to work, the database has to accept submissions from any visitor. If the same rule allows reading, every request and contact is left open.
+  como: A test where a visitor who isn't signed in submits the form and succeeds, then tries to read, change and delete the submissions and can't.
+  pedidoDeCorrecao: On the tables that receive open forms, create only the insert policy for visitors (anon role). Reading, changing and deleting are only for the signed-in team. Write a test where a visitor submits the form successfully, then tries to read the submissions and fails.
+
+- id: FORM-02
+  titulo: Open forms have a submission limit and protection against bots
+  porque: A bot can submit thousands of forms per minute, filling up the database, the inbox and the email service's quota.
+  como: Checks whether submissions go through a bot check or a limit per address on the server.
+  pedidoDeCorrecao: Protect open forms with a bot check (like Cloudflare Turnstile or hCaptcha) verified on the server, and limit the number of submissions per IP address in a period of time.
+
+- id: FORM-03
+  titulo: Submitted data is checked on the server
+  porque: Validation on the screen is only a convenience. Anyone who calls the database directly sends whatever they want, including fields the form doesn't even show.
+  como: Checks whether the tables that receive forms limit the format and length of the fields and whether visitors can only fill in the form's fields.
+  pedidoDeCorrecao: Check the data of every open form in the database, with format and length constraints on the columns (check), and make sure visitors can only fill in the form's fields, never columns like status, approved or user id.

@@ -1,0 +1,47 @@
+- id: AC-01
+  titulo: Each person only sees and changes their own records
+  porque: This is the most common flaw in apps built in a hurry. Changing a number in the address or in the request is enough to read another person's data.
+  como: For each table with an owner, a test where person A tries to read and change a record of person B and can't, and another where they read their own record and can.
+  pedidoDeCorrecao: Make sure each user can only read, create, change and delete records that belong to them, with the rule enforced in the database and not just in the interface. Then write a test that tries to access another user's record and fails.
+
+- id: AC-02
+  titulo: Permissions are checked on the server, not just on the screen
+  porque: Hiding a button doesn't stop anyone from calling the function directly. Anyone who opens the browser's developer tools can see and repeat any call.
+  como: The access tests run directly against the database, without going through the interface.
+  pedidoDeCorrecao: Review every operation that reads or writes data and make sure the permission is checked on the server or in the database rules. No permission check may depend only on code that runs in the browser.
+
+- id: AC-03
+  titulo: Every database table has access rules turned on
+  porque: In Supabase and Firebase, the browser talks directly to the database using a public key. A table without access rules can be read and deleted by anyone who opens the app, even an app without accounts.
+  como: 'Lists the database tables and flags the ones without Row Level Security. In Firebase, looks for rules with "allow read, write: if true".'
+  pedidoDeCorrecao: Turn on Row Level Security on every table in the public schema (in Firebase, replace every "if true" rule with a real condition) and create policies that allow only what each kind of visitor needs. A table with no policy at all stays closed, which is better than open.
+
+- id: AC-04
+  titulo: People who haven't signed in can't read or write the data of those who have an account
+  porque: The database key that goes to the browser is public. If the rules allow any visitor to read, someone who never signed in can download everyone's data.
+  como: A test that tries to read and write in each table with an owner without being signed in (anon role) and can't.
+  pedidoDeCorrecao: Review the database policies and make sure that someone who hasn't signed in (the anon role in Supabase, null request.auth in Firebase) can't read or write user data. Allow visitors only what has to be public, like the list of services. Write a test that tries to read these tables without signing in and fails.
+
+- id: AC-05
+  titulo: Roles are checked on the server, and nobody changes their own role
+  porque: If the manager role is in a column the user can change, anyone becomes a manager by changing one value. And if only the screen hides the manager's functions, anyone can call them.
+  como: A test where a regular user tries to use a manager function and tries to change their own role, and both attempts fail.
+  pedidoDeCorrecao: Store each user's role (customer, employee, manager) somewhere only the server or an administrator can change, like a separate table with no write policy for regular users, and use that role in the database policies to allow the manager functions. Write a test where a regular user tries to change their own role and tries to use a manager function, and both attempts fail.
+
+- id: AC-06
+  titulo: One business never sees another's data
+  porque: When several companies use the same app, a single policy that forgets to check the company is enough for one company's customers to show up for another.
+  como: A test where a user from company A tries to read and change data from company B and can't.
+  pedidoDeCorrecao: Add to every table with customer data a column that identifies the company that owns the record, and make every database policy check that the user belongs to that company. The user's company has to come from a table the user can't change. Write a test where a user from one company tries to read and change another company's data and fails.
+
+- id: AC-07
+  titulo: Outsiders can't create their own account in a team app
+  porque: Supabase and Firebase come with sign-up open. In an app meant only for the team, anyone who finds the address creates an account and starts seeing what the team sees.
+  como: Checks in the authentication settings that public sign-up is turned off and that accounts are created by invitation.
+  pedidoDeCorrecao: This app is only for the team. Turn off open sign-up in the authentication settings (in Supabase, "Allow new users to sign up" turned off and accounts created by invitation) and remove the sign-up screen from the app. Also make sure in the database policies that only users registered by the team have access.
+
+- id: AC-08
+  titulo: People who leave the team lose access right away
+  porque: An employee who left still has the app open on their phone. If their account only disappears from the team screen, they can keep signing in.
+  como: Checks that there is a way to deactivate a team member's account and that doing so ends their open sessions.
+  pedidoDeCorrecao: Create a way for the manager to deactivate a team member's account that, besides blocking new sign-ins, ends all of that person's open sessions and cuts off their access in the database policies.

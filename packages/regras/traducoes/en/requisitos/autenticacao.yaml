@@ -1,0 +1,35 @@
+- id: AUT-01
+  titulo: Sign-in attempts with a wrong password are limited
+  porque: Without a limit, a bot tries thousands of passwords per minute, starting with the ones already leaked from other sites.
+  como: Checks that sign-in blocks or slows down after several wrong attempts, in the authentication settings or in a server function.
+  pedidoDeCorrecao: Limit sign-in attempts with a wrong password per account and per IP address, slowing down or blocking for a few minutes after a few failures. Use the platform's authentication limits (in Supabase, Auth > Rate Limits) instead of counting attempts in the browser.
+
+- id: AUT-02
+  titulo: Passwords have at least 8 characters and can't be leaked ones
+  porque: A short or well-known password ("12345678", "password123") falls in seconds. Requiring capital letters and symbols doesn't help as much as requiring length.
+  como: Checks the minimum password length in the authentication settings and whether there is a check against leaked or common passwords.
+  pedidoDeCorrecao: Require passwords with at least 8 characters (15 is ideal), accept long passwords of any composition, without forcing capital letters, numbers or symbols, and reject common or leaked passwords (in Supabase, turn on "Leaked password protection" if your plan allows it). When a password is rejected, show the reason on the sign-up screen.
+
+- id: AUT-03
+  titulo: Password recovery doesn't open someone else's account
+  porque: Password recovery is the back door of the sign-in. Links that never expire, secret questions or a message saying "this email doesn't exist" help whoever wants to break in.
+  como: Goes through password recovery checking that the link expires, works only once, and that the reply is the same whether the email is registered or not.
+  pedidoDeCorrecao: Do password recovery only through a link sent to the registered email, short-lived and single-use, with no secret question or password hint. Show the same message ("if this email is registered, you will receive a link") whether the account exists or not.
+
+- id: AUT-04
+  titulo: Sign-in links or codes expire quickly and work only once
+  porque: For people who sign in with an email link, their inbox is their password. A link that lasts for hours, or works more than once, can be used by anyone with access to the inbox or the browser history.
+  como: Checks in the authentication settings how long the link or code lasts and the limits on requests and attempts.
+  pedidoDeCorrecao: Set the sign-in link or code to expire within 10 minutes and work only once (in Supabase, Auth > Email > OTP expiry), and limit how many codes can be requested and tried per email in a short time.
+
+- id: AUT-05
+  titulo: Sign-in with Google or similar identifies the person by the provider, not just by email
+  porque: If the app merges accounts just because the email matches, someone who creates an account on another provider with another person's email can land in that person's account.
+  como: Checks that the app uses the user identifier returned by the sign-in platform and only merges accounts when the email is confirmed on both sides.
+  pedidoDeCorrecao: Always use the user id from authentication (auth.uid() in Supabase, request.auth.uid in Firebase) to link data to a person, never the email. Only allow a social account to be merged with an existing account when the email is confirmed on both.
+
+- id: AUT-06
+  titulo: Signing out really ends the session
+  porque: On a borrowed phone or a shop computer, whoever clicked "sign out" expects that the next person won't get into their account.
+  como: Checks that every signed-in screen has a sign-out button and that, after signing out, going back in the browser doesn't show account data.
+  pedidoDeCorrecao: Put a visible sign-out button on every screen for signed-in users, and make it end the session on the server (in Supabase, supabase.auth.signOut()) and clear any account data stored in the browser.

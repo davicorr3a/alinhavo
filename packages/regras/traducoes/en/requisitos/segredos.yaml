@@ -1,0 +1,17 @@
+- id: SEG-01
+  titulo: No secret key is exposed in the browser or in the repository
+  porque: A secret key in code that goes to the browser, or in a .env file pushed to GitHub, gives anyone full access to the database or the payment account.
+  como: Looks for secret keys in variables with a public prefix (like NEXT_PUBLIC_ and VITE_), committed .env files and known key patterns in the code.
+  pedidoDeCorrecao: Remove all secret keys from code that runs in the browser and from any committed file. Make the calls that need them on the server (Edge Function or API route), store the keys as server environment variables, add .env to .gitignore and replace the keys that were already exposed.
+
+- id: SEG-02
+  titulo: Paid services have usage and spending limits
+  porque: A function that sends SMS or email, or calls an AI, can be triggered in bulk by anyone. The bill arrives at the end of the month, or the service stops working in the middle of the day.
+  como: Checks whether the functions that call paid services limit usage per user and whether each service's account has a spending limit or alert.
+  pedidoDeCorrecao: Limit, on the server, how many times each user or IP address can trigger functions that use paid services (email, SMS, WhatsApp, AI) in a period of time, and require signing in where it makes sense. Also set a spending limit or alert on each service's account.
+
+- id: SEG-03
+  titulo: Each key has only the permissions the app needs
+  porque: If a key leaks, the damage depends on what it allows. A key that only sends email is far less dangerous than the account's master key.
+  como: Checks, service by service, whether the key is restricted to the functions the app uses and whether the test and production keys are different.
+  pedidoDeCorrecao: For each external service, create a key restricted to the functions the app uses (for example, a Stripe key with limited permissions or a Google Maps key restricted to the app's domain), keep test keys separate from production keys, and use Supabase's service_role only in server functions that really need it.

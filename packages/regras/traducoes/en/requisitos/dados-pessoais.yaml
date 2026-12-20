@@ -1,0 +1,41 @@
+# A base segue a LGPD, a lei brasileira. Em inglês o texto diz isso, e os
+# prazos e idades dela aparecem como exemplo no pedido de correção, porque os
+# usuários do app podem estar em outro país.
+
+- id: LGPD-01
+  titulo: The app stores only the personal data it uses
+  porque: Data the app doesn't use doesn't help the business and becomes a problem in a leak. Brazil's data protection law, the LGPD, asks you to keep only what is necessary.
+  como: Compares the table columns with what the app shows and uses, and points out personal data stored without being used, like an ID number or date of birth in a booking app.
+  pedidoDeCorrecao: Review the tables and forms and remove any personal data the app doesn't need in order to work, like an ID number, date of birth or address when they aren't necessary. For each piece of data that stays, make clear in the code what it is for.
+
+- id: LGPD-02
+  titulo: The app explains what data it stores and why
+  porque: People have the right to know, clearly, what the app does with their data and who is responsible for it. A short, honest privacy notice is enough.
+  como: Checks that there is a privacy page linked from sign-up and from the forms, saying who is responsible for the app and how to contact them, what data is stored, why, who it is shared with and how to ask for it to be deleted.
+  pedidoDeCorrecao: Create a privacy page in plain language that says who is responsible for the app and how to contact them, what personal data the app stores, what each piece is used for, which companies it is shared with (hosting, email, payments), how long it is kept, and how a person can ask to see, correct or delete their data. Link to it from sign-up and from every form that asks for personal data.
+
+- id: LGPD-03
+  titulo: People can see, correct and delete their own data
+  porque: These are rights guaranteed by Brazil's LGPD, and by similar laws in other countries. If the app can't fulfill them, the business owner is the one who answers for it.
+  como: Checks that people can see and correct their own data and ask for their account to be deleted, in the app or through a contact listed on the privacy page.
+  pedidoDeCorrecao: Create an area where people can see and correct their own data and ask for their account to be deleted. Deleting has to erase or anonymize their personal data in the database and in the files, keeping only what the law requires you to keep.
+
+- id: LGPD-04
+  titulo: Personal data doesn't go into page addresses, tracking tools or logs
+  porque: An email or phone number in the page address stays in the browser history and in the hosting provider's reports. Advertising and analytics tools send data elsewhere without the person knowing.
+  como: Looks in the code for tracking and advertising scripts, personal data built into page addresses, and console.log with user data.
+  pedidoDeCorrecao: Remove personal data (name, email, phone number, ID number) from page addresses and query parameters, don't send this data to analytics or advertising tools, and remove any console.log and log entries that print user data.
+
+- id: LGPD-05
+  titulo: There is a plan for a data leak
+  porque: When a leak can cause people real risk or harm, the law may set a deadline for telling the authorities and the people affected. In Brazil's LGPD it is 3 business days. Without a plan, nobody even knows where to start.
+  como: Checks that the app's owner knows how to replace the keys, how to find out what data was exposed and who to notify.
+  pedidoDeCorrecao: Write a short plan in the README for the case of a data leak. It must say how to replace all of the app's keys and passwords, how to find out which tables and users were affected, and how to notify the data protection authority and the people affected within the deadline of the law that applies to the app's users (in Brazil, the ANPD, within 3 business days). If you don't know which law applies, ask before writing that part.
+  fontes:
+    Resolução CD/ANPD nº 15/2024: Resolution CD/ANPD No. 15/2024
+
+- id: LGPD-06
+  titulo: Sensitive data and children's data get extra care
+  porque: Leaked data about health, religion, biometrics or children causes greater harm, and data protection laws such as Brazil's LGPD are stricter about it. Children's data needs the permission of a parent or guardian.
+  como: Checks who can see the sensitive data, whether it shows up in emails, notifications or logs, and whether specific consent (or a parent's consent) is requested.
+  pedidoDeCorrecao: Put sensitive data (health, religion, biometrics, children's data) in its own table, which only those who need it can read, with database policies. Don't put this data in email subjects or bodies, notifications, logs or outside tools. Ask for specific, clearly visible consent for it, separate from the general terms and saying what each piece is used for. If the data belongs to children, ask for the permission of a parent or guardian and don't request more data than the activity needs. Use the age limit of the law that applies to the app's users (in Brazil, under 12), and if you don't know which law applies, ask before choosing one. Write a test where another user tries to read this data and fails.

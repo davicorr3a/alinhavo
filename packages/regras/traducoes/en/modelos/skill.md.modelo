@@ -1,0 +1,6 @@
+---
+name: security-rules
+description: Security rules for this app, defined with Alinhavo. Use whenever you create or change screens, tables, database access rules, sign-in, forms, file uploads, payments or service keys.
+---
+
+{{corpo}}

@@ -1,0 +1,17 @@
+- id: GER-01
+  titulo: The app's libraries have no known flaws
+  porque: Known flaws are the first thing bots look for. In 2025, a flaw in Next.js let anyone skip the sign-in check of many apps with a single request header.
+  como: Checks the dependency versions against published flaws, like CVE-2025-29927 in Next.js.
+  pedidoDeCorrecao: Update the dependencies that have known security flaws (run npm audit and look at GitHub's alerts) and, if you use Next.js, make sure the version isn't affected by CVE-2025-29927. Don't rely only on middleware to check sign-in; check the permission in the routes and in the database too.
+
+- id: GER-02
+  titulo: Error messages don't show internal details
+  porque: An error with a table name, SQL query or file path teaches an attacker how the app works inside.
+  como: Causes common errors (invalid form, missing record) and checks whether the screen shows only a generic message.
+  pedidoDeCorrecao: Show users generic, understandable error messages ("couldn't save, please try again") and log the technical detail only on the server. Never pass the raw message from the database or the platform to the screen.
+
+- id: GER-03
+  titulo: The app only works over HTTPS
+  porque: Without HTTPS, someone on the same network, like a coffee shop's Wi-Fi, can read passwords and data on the way.
+  como: Checks whether the app's address redirects from http to https and whether the response has the Strict-Transport-Security header.
+  pedidoDeCorrecao: Make sure the app only responds over HTTPS, redirecting http to https, and send the Strict-Transport-Security header. On the most common hosting platforms this is a setting; check that it is turned on for your own domain.

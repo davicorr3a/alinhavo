@@ -1,3 +1,5 @@
+import type { Idioma } from "./idioma.js";
+
 export const NAO_SEI = "nao_sei";
 
 export type Nivel = "critico" | "importante" | "basico";
@@ -52,6 +54,8 @@ export interface Requisito {
 
 export interface Base {
   versao: string;
+  /** A língua dos textos. Sem ela, é a de origem (português). */
+  idioma?: Idioma;
   perguntas: Pergunta[];
   requisitos: Requisito[];
   /** Os modelos de entrega, por nome: "corpo" e um por formato. Ver `gerarEntrega`. */

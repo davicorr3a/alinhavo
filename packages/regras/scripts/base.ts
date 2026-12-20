@@ -1,23 +1,18 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Base, Condicao, Pergunta, Requisito } from "@alinhavo/motor";
+import {
+  type Base,
+  type Condicao,
+  IDIOMA_PADRAO,
+  type Idioma,
+  type Pergunta,
+  type Requisito,
+} from "@alinhavo/motor";
 import { Ajv2020 } from "ajv/dist/2020.js";
-import { parse } from "yaml";
+import { lerModelos, lerYaml } from "./arquivos.ts";
+import { traduzirBase } from "./traducao.ts";
 
 export const VERSAO = "2026.12";
-
-function lerYaml<T>(pasta: string): T[] {
-  return readdirSync(pasta)
-    .filter((arquivo) => arquivo.endsWith(".yaml"))
-    .sort()
-    .flatMap((arquivo) => {
-      const conteudo: unknown = parse(readFileSync(join(pasta, arquivo), "utf8"));
-      if (!Array.isArray(conteudo)) {
-        throw new Error(`${arquivo} precisa ser uma lista.`);
-      }
-      return conteudo as T[];
-    });
-}
 
 /**
  * O esquema garante o formato de cada item. O que ele não alcança, como uma
@@ -62,26 +57,15 @@ function conferirReferencias(base: Base): string[] {
   return erros;
 }
 
-/** "agents.md.modelo" vira o modelo "agents". */
-function lerModelos(pasta: string): Record<string, string> {
-  return Object.fromEntries(
-    readdirSync(pasta)
-      .filter((arquivo) => arquivo.endsWith(".modelo"))
-      .sort()
-      .map((arquivo) => [
-        arquivo.slice(0, arquivo.indexOf(".")),
-        readFileSync(join(pasta, arquivo), "utf8").replace(/\r\n/g, "\n"),
-      ]),
-  );
-}
-
-export function carregarBase(raiz: string): Base {
-  const base: Base = {
+export function carregarBase(raiz: string, idioma: Idioma = IDIOMA_PADRAO): Base {
+  const original: Base = {
     versao: VERSAO,
+    idioma: IDIOMA_PADRAO,
     perguntas: lerYaml<Pergunta>(join(raiz, "perguntas")),
     requisitos: lerYaml<Requisito>(join(raiz, "requisitos")),
     modelos: lerModelos(join(raiz, "modelos")),
   };
+  const base = idioma === IDIOMA_PADRAO ? original : traduzirBase(raiz, original, idioma);
 
   const esquema: unknown = JSON.parse(
     readFileSync(join(raiz, "esquema", "base.schema.json"), "utf8"),

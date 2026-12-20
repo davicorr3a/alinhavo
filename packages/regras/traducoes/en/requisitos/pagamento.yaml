@@ -1,0 +1,17 @@
+- id: PAG-01
+  titulo: The price and the total are calculated on the server
+  porque: If the purchase amount comes from the browser, anyone can change 199 to 1 before paying. AI tools often build the whole cart in the browser.
+  como: Checks that the charge is created on the server from the product ids and quantities, with prices read from the database, and not with amounts sent by the browser.
+  pedidoDeCorrecao: Create the charge only on the server (in an Edge Function or API route). The browser sends only the product ids and quantities; the server looks up the prices in the database, calculates the total, applies coupons and shipping, and only then calls the payment platform. Write a test that sends a tampered price and checks that it is ignored.
+
+- id: PAG-02
+  titulo: A payment only unlocks something after the platform confirms it
+  porque: If the app releases the order or the course because the browser said it was paid, anyone can send that notice without paying. And a fake or repeated notice must not unlock anything.
+  como: Checks that unlocking happens only on the platform's notification (webhook), with its signature verified or the payment looked up directly on the platform, and that a repeated notification doesn't unlock twice.
+  pedidoDeCorrecao: Release orders, access or credits only on the server, when the payment platform's notification (webhook) arrives. Verify the notification's signature with the platform's secret key or look up the payment directly in its API, check the amount and the status, and ignore repeated notifications. The "payment complete" page in the browser only shows the status and never unlocks anything. Write a test that sends a notification without a valid signature and checks that nothing is unlocked.
+
+- id: PAG-03
+  titulo: The app never stores card numbers or bank passwords
+  porque: Storing cards means following PCI DSS, a standard a small app has no way to meet. The payment platform exists to store this in the app's place.
+  como: Looks in the migrations and the code for columns and fields with card numbers, CVV, expiry dates and bank passwords.
+  pedidoDeCorrecao: Remove from the database and the code any field for card number, CVV, expiry date or bank password. Use the payment platform's own checkout or payment component (Stripe, PayPal, Mercado Pago), which collects the card details without them going through the app, and store only the transaction id the platform returns.
