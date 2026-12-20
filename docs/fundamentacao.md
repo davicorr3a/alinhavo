@@ -10,7 +10,7 @@ O argumento tem seis premissas.
 
 Em 2022, Pearce e colegas pediram ao GitHub Copilot que completasse 89 cenários ligados às falhas mais perigosas do catálogo CWE, e cerca de 40% dos 1.689 programas gerados eram vulneráveis. Três anos depois, a Veracode testou mais de 100 modelos em 80 tarefas e encontrou vulnerabilidade em 45% das respostas, sem melhora com o tempo nem com modelos maiores. Em 2026, o benchmark SusVibes, apresentado na ICML, mostrou agentes de programação resolvendo 57% das tarefas reais, mas com só 11,8% das soluções seguras.
 
-O estudo mais próximo do público do Alinhavo é o de Deng, Fan e Meng (2026), que analisou 200 apps publicados, feitos com Claude Code ou Lovable. Em 91% deles havia ao menos uma vulnerabilidade, e 65,77% das falhas eram críticas ou altas. Trocar o modelo por um mais capaz reduziu pouco o problema. Se a solução fosse esperar modelos melhores, este projeto não faria sentido.
+O estudo mais próximo do público do Alinhavo é o de Deng, Fan e Meng (2026), que analisou 200 apps publicados, feitos com Claude Code ou Lovable. Em 91% deles havia ao menos uma vulnerabilidade, e 65,77% das falhas eram críticas ou altas. No experimento deles, trocar o modelo por um mais capaz não reduziu as falhas. Se a solução fosse esperar modelos melhores, este projeto não faria sentido.
 
 ## 2. Quem constrói com IA confia demais e não consegue avaliar o que recebeu
 
@@ -22,13 +22,13 @@ A consequência para o projeto é direta: uma ferramenta que depende de a pessoa
 
 ## 3. A falha principal é uma regra que ninguém declarou
 
-No estudo de Deng, Fan e Meng, a maior causa de vulnerabilidade foram regras de segurança ocultas, com 646 de 1.471 casos (43,9%). A regra existia na cabeça de quem pediu o app, como "cada cliente só vê os próprios agendamentos", mas nunca foi dita, e a IA não tinha como adivinhar.
+No estudo de Deng, Fan e Meng, a maior causa de vulnerabilidade foram regras de segurança ocultas, com 658 de 1.186 casos (55,5%). São requisitos necessários que não estavam no pedido. Alguns são técnicos, como validar no servidor. Outros são regras do negócio, como "cada cliente só vê os próprios agendamentos": quem pediu o app sabia, mas não disse, e a IA não tinha como adivinhar.
 
 Esse não é um problema novo. A metodologia SQUARE, do Software Engineering Institute da Carnegie Mellon (Mead e Stehney, 2005), parte da constatação de que a engenharia de requisitos dá pouca atenção à segurança. Sindre e Opdahl (2005) propuseram os casos de mau uso, que descrevem requisitos de segurança como coisas que o sistema não deve permitir. "Logado como Ana, abrir o agendamento do Bruno tem que falhar" é exatamente isso, em linguagem comum, e é o formato que a entrevista do Alinhavo gera.
 
 ## 4. Dizer à IA o que fazer não basta, é preciso conferir
 
-Declarar as regras é necessário, mas não suficiente. No experimento de mitigação de Deng, Fan e Meng, nenhuma instrução zerou as falhas, e um pedido cheio de detalhes técnicos chegou a piorar o resultado. Em 32% das falhas reintroduzidas, o agente mostrou saber do risco e entregou o código inseguro mesmo assim, às vezes só com um comentário de aviso. No SusVibes, acrescentar dicas sobre vulnerabilidades ao pedido também não resolveu.
+Declarar as regras é necessário, mas não suficiente. No experimento de mitigação de Deng, Fan e Meng, nenhuma instrução zerou as falhas, e um pedido cheio de detalhes técnicos chegou a piorar o resultado (de 25,7% para 45,7% de execuções com falha). Em 90 das 434 execuções com falha (20,7%), o agente mostrou saber do risco e entregou o código inseguro mesmo assim, às vezes só com um comentário de aviso. No SusVibes, acrescentar dicas sobre vulnerabilidades ao pedido também não resolveu.
 
 Se nem a IA nem a pessoa conferem de forma confiável, a conferência precisa ser automática e externa às duas. Por isso cada requisito do Alinhavo vem com um jeito de ser verificado, e o padrão em que ele se apoia, o OWASP ASVS, tem "verificação" no próprio nome.
 
@@ -76,7 +76,7 @@ Livro
 
 Pré-publicações
 
-- Deng, J.; Fan, Z.; Meng, R. Understanding the (In)Security of Vibe-Coded Applications. arXiv 2606.23130, 2026. https://arxiv.org/abs/2606.23130
+- Deng, J.; Fan, Z.; Meng, R. Understanding the (In)Security of Vibe-Coded Applications. arXiv 2606.23130, versão 4, 2026. https://arxiv.org/abs/2606.23130
 - From Prompting to Verification: How Experience Shapes Vibe Coding Practices. arXiv 2605.24521, 2026. https://arxiv.org/abs/2605.24521
 
 Leis, normas e guias
