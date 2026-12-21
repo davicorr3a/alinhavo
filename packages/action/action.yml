@@ -8,7 +8,7 @@ inputs:
   pacote:
     description: CLI package that npm installs. The Alinhavo CI uses it to test the code before publishing.
     required: false
-    default: alinhavo@0.1.0
+    default: alinhavo@0.2.0
 runs:
   using: composite
   steps:
